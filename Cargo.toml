@@ -1,6 +1,6 @@
 [package]
 name = "orbit"
-version = "4.1.0"
+version = "4.2.0"
 edition = "2024"
 description = "Monitoring matériel local pour Windows 11, écrit en Rust."
 repository = "https://github.com/carlxwj/orbit-rust"
