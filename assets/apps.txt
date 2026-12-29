@@ -132,6 +132,7 @@ NanaZip|M2Team.NanaZip|7-Zip intégré à Windows 11
 Nilesoft Shell|Nilesoft.Shell|Menu du clic droit personnalisé
 NVCleanstall|TechPowerUp.NVCleanstall|Pilote NVIDIA allégé
 OFGB|xM4ddy.OFGB|Masque les pubs de Windows 11
+O&O ShutUp10++|OO-Software.ShutUp10|Réglages de vie privée
 OP Auto Clicker|OPAutoClicker.OPAutoClicker|Clics automatiques
 OpenRGB|OpenRGB.OpenRGB|Toutes les LED dans une appli
 Parsec|Parsec.Parsec|Jouer à distance
@@ -189,6 +190,7 @@ Wireshark|WiresharkFoundation.Wireshark|Analyser le trafic réseau
 .NET Desktop Runtime 8|Microsoft.DotNet.DesktopRuntime.8|Demandé par beaucoup d’applis
 .NET Desktop Runtime 9|Microsoft.DotNet.DesktopRuntime.9|Demandé par certaines applis
 .NET Desktop Runtime 10|Microsoft.DotNet.DesktopRuntime.10|Demandé par les applis récentes
+Autologon|Microsoft.Sysinternals.Autologon|Ouvrir la session sans mot de passe
 Autoruns|Microsoft.Sysinternals.Autoruns|Tout ce qui démarre avec Windows
 DISMTools|CodingWondersSoftware.DISMTools.Stable|Modifier une image de Windows
 NTLite|Nlitesoft.NTLite|Préparer une installation de Windows

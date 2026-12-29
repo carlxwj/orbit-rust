@@ -23,7 +23,12 @@ for p in packages:
     for f in sorted(pathlib.Path(p["manifest_path"]).parent.iterdir()):
         if f.is_file() and f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "UNLICENSE")):
             texts[f.read_text("utf-8", "replace").strip()].append(name)
-texts[(root / "assets/winutil-LICENSE.txt").read_text("utf-8").strip()].append("Catalogue d'applis, tiré de WinUtil (christitustech/winutil)")
+for file, what in [
+    ("winutil", "Catalogue d'applis, réglages et réparations de Windows, tirés de WinUtil (christitustech/winutil)"),
+    ("crapfixer", "Réglages de Windows, tirés de CrapFixer (builtbybel/CrapFixer)"),
+    ("win-tweak", "Réglages de Windows, tirés de Win-Tweak (minosh-aluthge/win-Tweak)"),
+]:
+    texts[(root / f"assets/{file}-LICENSE.txt").read_text("utf-8").strip()].append(what)
 for text, names in texts.items():
     out += ["", "-" * 80, ", ".join(dict.fromkeys(names)), "-" * 80, text]
 (root / "THIRD-PARTY-NOTICES.txt").write_text("\n".join(out) + "\n", "utf-8", newline="\n")

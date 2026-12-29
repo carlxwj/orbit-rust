@@ -1,5 +1,6 @@
 //! Le travail du cœur : ses échéances et ses réponses aux commandes. Tout ce qui touche Windows passe par `World`.
 use crate::apps::{self, Step};
+use crate::maintain::{self, Job};
 use crate::core::{Bootstrap, Command, Done, Event, ExportFormat, Reading};
 use crate::diagnostics::lab::{self, LabMetric, LabSession, SelfUsage};
 use crate::focus::FocusTimer;
@@ -40,6 +41,7 @@ pub trait World {
     fn open_app_list(&self) -> bool;
     fn tweaks(&self, changes: Vec<(&'static str, bool)>) -> bool;
     fn restore_point(&self) -> bool;
+    fn maintain(&self, job: Job) -> bool;
     /// Orbit est-il dans le démarrage de Windows ? `None` : on ne regarde pas (essais).
     fn starts_at_login(&self) -> Option<bool>;
     fn start_at_login(&self, on: bool) -> bool;
@@ -346,6 +348,16 @@ impl<W: World> Engine<W> {
                     self.handle(Command::Done(Done::Tweaks(Default::default(), Some("Windows n’a pas pu lire ces réglages."))));
                 }
             }
+            Command::Maintain(job) => {
+                if !self.world.maintain(job) {
+                    self.handle(Command::Done(Done::Maintain(Default::default(), Some("Windows n’a pas pu lancer ce travail.".into()))));
+                }
+            }
+            Command::OpenTool(i) => {
+                if let Some(path) = maintain::tool(i) {
+                    self.world.open(path);
+                }
+            }
             Command::RestorePoint => {
                 if !self.world.restore_point() {
                     self.handle(Command::Done(Done::RestorePoint("Le point de restauration n’a pas pu être lancé.")));
@@ -433,6 +445,12 @@ impl<W: World> Engine<W> {
                     self.toast(e);
                 }
                 self.out.push(Event::Tweaks(states));
+            }
+            Done::Maintain(present, message) => {
+                if let Some(m) = &message {
+                    self.toast(m.clone());
+                }
+                self.out.push(Event::Maintain(present, message));
             }
             Done::RestorePoint(message) => {
                 self.toast(message);

@@ -1,12 +1,21 @@
 //! Réglages Windows : effet, risque, et retour à l'état d'avant.
+use super::install::matches;
 use crate::core::Command;
-use crate::tweaks::ALL;
+use crate::logic::normalize;
+use crate::tweaks::{ALL, GROUPS};
 use crate::ui::kit;
 use crate::ui::state::AppState;
 use crate::ui::theme::*;
 use rust_glass::prelude::*;
 
-pub fn show(ui: &mut Ui, app: &mut AppState) {
+#[derive(Default)]
+pub struct State {
+    query: String,
+    /// 0 = tous, sinon rang du groupe plus un.
+    filter: usize,
+}
+
+pub fn show(ui: &mut Ui, app: &mut AppState, st: &mut State) {
     if !app.tweaks.asked && !app.tweaks.busy {
         app.tweaks.asked = true;
         change(app, Vec::new());
@@ -17,7 +26,7 @@ pub fn show(ui: &mut Ui, app: &mut AppState) {
             ui,
             "Orbit note chaque réglage avant de le changer : l’éteindre remet ce qu’il y avait. Un point de restauration protège en plus tout Windows.",
         );
-        let off: Vec<_> = ALL.iter().filter(|t| app.tweaks.states.get(t.id).is_some_and(|s| !s.on)).map(|t| (t.id, true)).collect();
+        let off: Vec<_> = ALL.iter().filter(|t| t.advised && app.tweaks.states.get(t.id).is_some_and(|s| !s.on)).map(|t| (t.id, true)).collect();
         let ours: Vec<_> = app.tweaks.states.iter().filter(|(_, s)| s.ours).map(|(id, _)| (*id, false)).collect();
         let restore = |ui: &mut Ui, app: &mut AppState| {
             ui.add_enabled(ready, |ui| {
@@ -30,7 +39,7 @@ pub fn show(ui: &mut Ui, app: &mut AppState) {
         };
         let all = |ui: &mut Ui, app: &mut AppState| {
             ui.add_enabled(ready && !off.is_empty(), |ui| {
-                if ui.add(Button::new("Tout activer").icon(Icon::Check)).clicked() {
+                if ui.add(Button::new("Activer les réglages conseillés").icon(Icon::Check)).clicked() {
                     change(app, off.clone());
                 }
             });
@@ -40,7 +49,7 @@ pub fn show(ui: &mut Ui, app: &mut AppState) {
                 }
             });
         };
-        if ui.available_width() < 600.0 {
+        if ui.available_width() < 720.0 {
             ui.horizontal(|ui| restore(ui, app));
             ui.horizontal(|ui| all(ui, app));
         } else {
@@ -50,16 +59,36 @@ pub fn show(ui: &mut Ui, app: &mut AppState) {
             });
         }
     });
-    for list in ALL.chunk_by(|a, b| a.group == b.group) {
+    ui.horizontal(|ui| {
+        let w = (ui.available_width() - 270.0).clamp(160.0, 360.0);
+        let field = ui.add(TextEdit::new(&mut st.query).hint("Chercher un réglage").search().width(w));
+        ui.ctx.access_label(field.id, "Chercher un réglage");
+        let mut names = vec!["Tous les réglages"];
+        names.extend(GROUPS);
+        ComboBox::new(&mut st.filter, &names).width(250.0).show(ui);
+    });
+    let query = normalize(&st.query);
+    let terms: Vec<&str> = query.split_whitespace().collect();
+    let shown = |t: &&crate::tweaks::Tweak| {
+        (st.filter == 0 || GROUPS[st.filter - 1] == t.group) && matches(&terms, [t.title, t.effect, t.group])
+    };
+    let list: Vec<_> = ALL.iter().filter(shown).collect();
+    if list.is_empty() {
+        ui.card(|ui| kit::empty(ui, "Aucun réglage trouvé", "Essayez un autre mot, ou tous les réglages.", false));
+    }
+    for list in list.chunk_by(|a, b| a.group == b.group) {
         ui.card(|ui| {
             kit::line(ui, list[0].group, 15.0, Weight::Semibold, INK);
             for t in list {
                 let state = app.tweaks.states.get(t.id).copied();
                 let mut text = format!("{}\nRisque : {}", t.effect, t.risk);
+                if t.advised {
+                    text += "  ·  Conseillé";
+                }
                 if state.is_none() && !app.tweaks.busy {
-                    text += "\nÉtat non disponible.";
-                } else if state.is_some_and(|s| s.ours) {
-                    text += "\nActivé par Orbit.";
+                    text += "\nAbsent de ce PC.";
+                } else if let Some(s) = state.filter(|s| s.ours) {
+                    text += if s.on { "  ·  Activé par Orbit" } else { "\nActivé en partie : réessayez, ou « Tout annuler »." };
                 }
                 let mut on = state.is_some_and(|s| s.on);
                 ui.add_enabled(ready && state.is_some(), |ui| {
@@ -112,16 +141,16 @@ mod tests {
         p.wait(5);
         p.click("Tout annuler");
         let ours = p.commands();
-        assert!(matches!(&ours[..], [Command::Tweaks(c)] if c.len() == 3 && c.iter().all(|c| !c.1)), "{ours:?}");
+        assert!(matches!(&ours[..], [Command::Tweaks(c)] if c.len() == ALL.len().div_ceil(4) && c.iter().all(|c| !c.1)), "{ours:?}");
         p.receive(Event::Tweaks(states()));
         p.wait(5);
         p.click("Créer un point de restauration");
-        p.click("Tout activer");
+        p.click("Activer les réglages conseillés");
         assert_eq!(p.commands(), [Command::RestorePoint], "les réglages attendent le point de restauration");
         p.receive(Event::RestorePoint);
         p.wait(5);
-        p.click("Tout activer");
-        assert!(matches!(&p.commands()[..], [Command::Tweaks(c)] if c.len() == 5 && c.iter().all(|c| c.1)));
+        p.click("Activer les réglages conseillés");
+        assert!(matches!(&p.commands()[..], [Command::Tweaks(c)] if !c.is_empty() && c.iter().all(|(id, on)| *on && ALL.iter().any(|t| t.id == *id && t.advised))));
     }
 
     #[test]

@@ -21,7 +21,7 @@ use std::sync::mpsc::Receiver;
 use theme::*;
 
 /// Ordre de la barre latérale ; Alt+1 à Alt+9 ouvrent les neuf premières.
-const NAVIGATION: [Page; 16] = [
+const NAVIGATION: [Page; 17] = [
     Page::Overview,
     Page::Performance,
     Page::Hardware,
@@ -33,6 +33,7 @@ const NAVIGATION: [Page; 16] = [
     Page::Diagnostics,
     Page::Install,
     Page::Optimize,
+    Page::Maintain,
     Page::Lab,
     Page::History,
     Page::Topology,
@@ -137,7 +138,7 @@ impl Shell {
         let bottom = zone.bottom() - 108.0;
         ui.in_rect("nav", Rect { min: vec2(x, y), max: vec2(x + w, bottom) }, |ui| {
             ScrollArea::new().id("nav").fade(0.0, 18.0).show(ui, |ui| {
-                ui.spacing = 2.0;
+                ui.spacing = 1.0;
                 for (i, p) in NAVIGATION.into_iter().enumerate() {
                     if p == Page::Focus {
                         ui.space(8.0);
@@ -184,7 +185,7 @@ impl Shell {
     }
 
     fn nav_item(&self, ui: &mut Ui, p: Page, open: bool, help: &str) -> bool {
-        let r = ui.allocate(vec2(ui.available_width(), if self.app.prefs.compact { 32.0 } else { 36.0 }));
+        let r = ui.allocate(vec2(ui.available_width(), if self.app.prefs.compact { 32.0 } else { 34.0 }));
         let active = self.app.prefs.page == p;
         let (resp, h) = clickable(ui, p, r, title(p), 12.0);
         let color = if active { INK } else { MUTED.lerp(INK, h) };

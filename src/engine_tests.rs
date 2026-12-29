@@ -86,6 +86,9 @@ impl World for Fake {
     fn restore_point(&self) -> bool {
         false
     }
+    fn maintain(&self, _: crate::maintain::Job) -> bool {
+        false
+    }
     fn starts_at_login(&self) -> Option<bool> {
         self.log(|l| l.in_windows)
     }

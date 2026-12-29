@@ -5,7 +5,7 @@ use crate::engine::World;
 use crate::model::*;
 use crate::native::{self, Read, fast::Fast};
 use crate::storage::{self, Store};
-use crate::{startup, tray, tweaks, window};
+use crate::{maintain, startup, tray, tweaks, window};
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
@@ -147,6 +147,12 @@ impl World for Machine {
     }
     fn restore_point(&self) -> bool {
         self.spawn("orbit-restore", || Done::RestorePoint(tweaks::restore_point()))
+    }
+    fn maintain(&self, job: maintain::Job) -> bool {
+        self.spawn("orbit-maintain", move || {
+            let message = maintain::run(&job);
+            Done::Maintain(maintain::present(), message)
+        })
     }
 
     fn starts_at_login(&self) -> Option<bool> {

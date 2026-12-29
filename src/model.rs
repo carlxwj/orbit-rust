@@ -73,6 +73,7 @@ pub enum Page {
     Topology,
     Install,
     Optimize,
+    Maintain,
     History,
 }
 

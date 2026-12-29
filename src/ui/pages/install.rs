@@ -20,7 +20,7 @@ pub struct State {
     filter: usize,
 }
 
-fn matches(terms: &[&str], parts: [&str; 3]) -> bool {
+pub(super) fn matches(terms: &[&str], parts: [&str; 3]) -> bool {
     // Sans recherche, rien à calculer : la page est redessinée souvent.
     terms.is_empty() || {
         let all = normalize(&parts.join(" "));

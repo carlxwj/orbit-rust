@@ -3,6 +3,7 @@ use crate::apps::{self, Step};
 use crate::core::{Bootstrap, Command, Core, Event};
 use crate::diagnostics::lab::LabSession;
 use crate::model::*;
+use crate::maintain::Job;
 use crate::tweaks::States;
 use rust_glass::prelude::*;
 use std::collections::{BTreeSet, HashMap};
@@ -56,6 +57,18 @@ pub struct Tweaks {
     pub restoring: bool,
 }
 
+/// La page Entretien.
+#[derive(Default)]
+pub struct Maintain {
+    pub asked: bool,
+    /// Ce qui tourne ; une seule chose à la fois.
+    pub busy: Option<Job>,
+    /// Applis intégrées présentes ; `None` avant la première lecture.
+    pub present: Option<BTreeSet<&'static str>>,
+    /// Ce qu'a donné le dernier travail.
+    pub message: Option<String>,
+}
+
 pub struct AppState {
     pub core: Core,
     pub prefs: Preferences,
@@ -69,6 +82,7 @@ pub struct AppState {
     pub search: bool,
     pub apps: Apps,
     pub tweaks: Tweaks,
+    pub maintain: Maintain,
 }
 
 impl AppState {
@@ -86,6 +100,7 @@ impl AppState {
             search: false,
             apps: Apps::default(),
             tweaks: Tweaks::default(),
+            maintain: Maintain::default(),
         }
     }
 
@@ -163,6 +178,13 @@ impl AppState {
                 self.tweaks.states = states;
             }
             Event::RestorePoint => self.tweaks.restoring = false,
+            Event::Maintain(present, message) => {
+                self.maintain.busy = None;
+                self.maintain.present = Some(present);
+                if message.is_some() {
+                    self.maintain.message = message;
+                }
+            }
             Event::Toast(t) => ctx.toast(None, t),
             Event::Show | Event::Quit => {}
         }

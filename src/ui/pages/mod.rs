@@ -15,6 +15,7 @@ pub mod lab;
 pub mod topology;
 pub mod history;
 pub mod install;
+pub mod maintain;
 pub mod optimize;
 
 use super::state::AppState;
@@ -39,12 +40,17 @@ pub struct Pages {
     pub topology: topology::State,
     pub history: history::State,
     pub install: install::State,
+    pub optimize: optimize::State,
+    pub maintain: maintain::State,
 }
 
 impl Pages {
     pub fn show(&mut self, ui: &mut Ui, app: &mut AppState) {
         if app.prefs.page != Page::Optimize {
             app.tweaks.asked = false;
+        }
+        if app.prefs.page != Page::Maintain {
+            app.maintain.asked = false;
         }
         match app.prefs.page {
             Page::Overview => overview::show(ui, app, &mut self.overview),
@@ -63,12 +69,13 @@ impl Pages {
             Page::Topology => topology::show(ui, app, &mut self.topology),
             Page::History => history::show(ui, app, &mut self.history),
             Page::Install => install::show(ui, app, &mut self.install),
-            Page::Optimize => optimize::show(ui, app),
+            Page::Optimize => optimize::show(ui, app, &mut self.optimize),
+            Page::Maintain => maintain::show(ui, app, &mut self.maintain),
         }
     }
 }
 
-pub const ALL: [Page; 17] = [
+pub const ALL: [Page; 18] = [
     Page::Overview,
     Page::Performance,
     Page::Hardware,
@@ -86,6 +93,7 @@ pub const ALL: [Page; 17] = [
     Page::History,
     Page::Install,
     Page::Optimize,
+    Page::Maintain,
 ];
 
 pub fn title(p: Page) -> &'static str {
@@ -106,6 +114,7 @@ pub fn title(p: Page) -> &'static str {
         Page::Topology => "Cartographie",
         Page::Install => "Installation",
         Page::Optimize => "Optimisation",
+        Page::Maintain => "Entretien",
         Page::History => "Historique",
     }
 }
@@ -128,6 +137,7 @@ pub fn description(p: Page) -> &'static str {
         Page::Topology => "Ce qui est relié à quoi, d’après Windows.",
         Page::Install => "Cochez vos applis : elles s’installent à la suite.",
         Page::Optimize => "Des réglages Windows utiles, tous réversibles.",
+        Page::Maintain => "Réparer, nettoyer et alléger Windows.",
         Page::History => "Vos mesures locales au fil du temps.",
     }
 }
@@ -150,6 +160,7 @@ pub fn icon(p: Page) -> Icon {
         Page::Topology => Icon::Network,
         Page::Install => Icon::Download,
         Page::Optimize => Icon::Sliders,
+        Page::Maintain => Icon::Sparkles,
         Page::History => Icon::Calendar,
     }
 }

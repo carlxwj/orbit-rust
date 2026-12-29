@@ -4,6 +4,7 @@ use crate::apps::Step;
 use crate::diagnostics::lab::{LabMetric, LabPoint, LabSession};
 use crate::engine::Engine;
 use crate::machine::Machine;
+use crate::maintain::Job;
 use crate::model::*;
 use crate::native::Read;
 use crate::storage::{Store, WindowBounds};
@@ -63,6 +64,9 @@ pub enum Command {
     /// Change ces réglages Windows ; liste vide : les lire seulement.
     Tweaks(Vec<(&'static str, bool)>),
     RestorePoint,
+    Maintain(Job),
+    /// Outil de Windows, par son rang.
+    OpenTool(usize),
     /// La fenêtre est visible, ou cachée/réduite.
     Visible(bool),
     /// Un périphérique ou un écran a changé.
@@ -96,6 +100,8 @@ pub enum Done {
     Tweaks(States, Option<&'static str>),
     /// Le message à montrer.
     RestorePoint(&'static str),
+    /// Applis intégrées présentes, et le message à montrer.
+    Maintain(BTreeSet<&'static str>, Option<String>),
 }
 
 /// L'inventaire et ce qui se lit avec lui.
@@ -130,6 +136,8 @@ pub enum Event {
     Tweaks(States),
     /// Le point de restauration est fini, réussi ou non.
     RestorePoint,
+    /// Le travail demandé est fini. Applis intégrées présentes, et ce qui s'est passé.
+    Maintain(BTreeSet<&'static str>, Option<String>),
     /// Message court à montrer.
     Toast(String),
     /// Ramener la fenêtre devant (zone de notification, seconde ouverture).

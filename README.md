@@ -21,8 +21,9 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 - **Performance Lab** : enregistrer une session, comparer deux sessions, exporter en JSON, CSV ou HTML.
 - **Historique** : une heure de mesures, si on l'active.
 - **Cartographie** : ce qui est relié à quoi, d'après Windows.
-- **Installation** : cocher des applis parmi 253, les installer à la suite avec winget, et garder la liste dans un fichier pour la rouvrir après un formatage.
-- **Optimisation** : onze réglages Windows (jeux, démarrage, publicité), chacun avec son effet et son risque. Les éteindre remet l'état d'avant.
+- **Installation** : cocher des applis parmi 255, les installer à la suite avec winget, et garder la liste dans un fichier pour la rouvrir après un formatage.
+- **Optimisation** : 93 réglages Windows (jeux, démarrage, bureau, publicité, vie privée, mises à jour, réseau), chacun avec son effet et son risque. Les éteindre remet l'état d'avant.
+- **Entretien** : réparer Windows, nettoyer, retirer les applis fournies avec Windows, changer de DNS, ajouter des fonctions comme WSL ou Hyper-V, ouvrir les outils de Windows.
 - **Concentration** : un minuteur avec notification.
 
 ![Courbes de performances](docs/performances.png)
@@ -33,7 +34,9 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 
 Orbit affiche « Non disponible » plutôt qu'un zéro ou une estimation. C'est le cas de la température du processeur, que Windows ne donne pas sans pilote : elle apparaît seulement si LibreHardwareMonitor est lancé avec son serveur web (menu Options, Remote Web Server, Run). Température, fréquences, consommation et ventilateur de la carte graphique viennent du pilote NVIDIA ou AMD ; les cartes Intel ne sont pas encore lues.
 
-Orbit n'installe aucun pilote et fonctionne sans droits administrateur. Windows demande votre accord dans trois cas : un point de restauration, les deux réglages d'Optimisation qui touchent tout le PC, et certaines applis de la page Installation.
+Orbit n'installe aucun pilote et fonctionne sans droits administrateur. Windows demande votre accord pour un point de restauration, pour les réglages d'Optimisation qu'il protège, pour la plupart des réparations et pour certaines applis de la page Installation.
+
+Les listes d'applis et une partie des réglages viennent de [WinUtil](https://github.com/christitustech/winutil), [CrapFixer](https://github.com/builtbybel/CrapFixer) et [Win-Tweak](https://github.com/minosh-aluthge/win-Tweak), tous sous licence MIT.
 
 ## Consommation
 

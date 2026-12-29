@@ -168,6 +168,7 @@ fn items(app: &AppState) -> Vec<SearchItem<Action>> {
             Page::Devices => "clavier souris batterie casque manette".into(),
             Page::Install => "logiciels programmes télécharger winget ninite formatage liste".into(),
             Page::Optimize => "réglages windows tweaks winutil jeux publicité confidentialité restauration".into(),
+            Page::Maintain => "réparer nettoyer désinstaller applis dns bitlocker onedrive edge wsl corbeille temporaires panneau de configuration".into(),
             Page::Performance => "cpu gpu ram vram graphiques températures".into(),
             _ => String::new(),
         };
@@ -213,16 +214,16 @@ mod tests {
     fn tout_est_trouvable_sauf_les_appareils_masques() {
         let mut r = Robot::new(Page::Overview);
         let app = &mut r.shell.app;
-        assert_eq!(items(app).len(), 17 + 5 + 2 + 1 + 14);
+        assert_eq!(items(app).len(), 18 + 5 + 2 + 1 + 14);
         let hidden = DevicePreference { hidden: Some(true), ..Default::default() };
         app.prefs.devices.insert(demo::device(1, "", Category::Keyboard, Connection::Usb, None).id, hidden);
         let named = DevicePreference { name: Some("Souris du salon".into()), ..Default::default() };
         app.prefs.devices.insert(demo::device(2, "", Category::Mouse, Connection::Usb, None).id, named);
         let all = items(app);
-        assert_eq!(all.len(), 38);
+        assert_eq!(all.len(), 39);
         assert!(all.iter().any(|i| i.title == "Souris du salon" && i.action == Action::Page(Page::Devices, Icon::Mouse)));
         app.inventory = None;
-        assert_eq!(items(app).len(), 31);
+        assert_eq!(items(app).len(), 32);
     }
 
     #[test]
