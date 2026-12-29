@@ -183,6 +183,7 @@ pub fn live(i: usize, timestamp: i64) -> LiveSample {
         per_core: (0..16).map(|c| wave(5.0 + c as f64, 2.0, 88.0)).collect(),
         cpu_mhz: m(4800.0, "MHz"),
         cpu_temperature: none(MetricState::Unsupported),
+        cpu_power: m(wave(6.0, 34.0, 96.0), "W"),
         memory: MemorySample { total: (32.0 * GO) as u64, free: (32.0 * GO - used) as u64, used: used as u64, percent: used / (32.0 * GO) * 100.0 },
         gpus: vec![GpuSample {
             id: "luid_0x00000000_0x0000c5c1".into(),
@@ -191,6 +192,8 @@ pub fn live(i: usize, timestamp: i64) -> LiveSample {
             used: m(wave(30.0, 3.0, 11.0) * GO, "octets"),
             total: m(16.0 * GO, "octets"),
             temperature: m(wave(25.0, 48.0, 67.0), "°C"),
+            hotspot: m(wave(25.0, 58.0, 84.0), "°C"),
+            memory_temperature: m(wave(25.0, 62.0, 82.0), "°C"),
             clock: m(2970.0, "MHz"),
             memory_clock: m(2518.0, "MHz"),
             power: m(wave(9.0, 60.0, 290.0), "W"),
@@ -303,4 +306,16 @@ fn captures() {
             capture(&mut shell(p).0, w, h, &format!("{name} {w}"), |_, _| {});
         }
     }
+}
+
+/// L'historique d'une version plus ancienne n'a pas ces champs : il doit rester lisible.
+#[test]
+fn mesure_enregistree_avant_les_nouveaux_capteurs() {
+    let mut old = serde_json::to_value(live(0, 1000)).unwrap();
+    old.as_object_mut().unwrap().remove("cpuPower").unwrap();
+    let gpu = old["gpus"][0].as_object_mut().unwrap();
+    gpu.remove("hotspot").unwrap();
+    gpu.remove("memoryTemperature").unwrap();
+    let read: LiveSample = serde_json::from_value(old).unwrap();
+    assert_eq!((read.cpu_power.value, read.gpus[0].hotspot.value, read.gpus[0].temperature.value.is_some()), (None, None, true));
 }

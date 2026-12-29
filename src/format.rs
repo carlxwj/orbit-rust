@@ -128,6 +128,9 @@ pub fn connection(c: Connection) -> &'static str {
         Connection::Bluetooth => "Bluetooth",
         Connection::Wireless24 => "Récepteur USB 2,4 GHz",
         Connection::WirelessReceiver => "Récepteur sans fil",
+        Connection::Internal => "Intégré à la carte mère",
+        Connection::Display => "HDMI ou DisplayPort",
+        Connection::Virtual => "Virtuel (logiciel)",
         Connection::Unknown => "Connexion non déterminée",
     }
 }

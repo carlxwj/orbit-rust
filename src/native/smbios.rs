@@ -7,6 +7,24 @@ use windows::Win32::System::SystemInformation::{GetSystemFirmwareTable, RSMB};
 const SOURCE: &str = "SMBIOS GetSystemFirmwareTable";
 
 pub fn read() -> Read<Vec<MemoryModule>> {
+    Ok(modules(&table()?))
+}
+
+/// Selon le BIOS : fréquence maximale du processeur en MHz, et type de machine.
+pub fn facts() -> Read<(Option<f64>, Option<&'static str>)> {
+    let table = table()?;
+    Ok((max_speed(&table), chassis(&table)))
+}
+
+/// Le texte, ou rien si le fabricant n'a pas rempli la case.
+pub fn real(text: &str) -> &str {
+    const BLANK: [&str; 8] = [
+        "unknown", "default string", "to be filled by o.e.m.", "system product name", "system manufacturer", "not specified", "undefined", "n/a",
+    ];
+    if BLANK.contains(&text.trim().to_lowercase().as_str()) { "" } else { text }
+}
+
+fn table() -> Read<Vec<u8>> {
     // SAFETY : premier appel sans tampon, pour connaître la taille.
     let size = unsafe { GetSystemFirmwareTable(RSMB, 0, None) } as usize;
     if !(8..=4 << 20).contains(&size) {
@@ -17,7 +35,7 @@ pub fn read() -> Read<Vec<MemoryModule>> {
     if unsafe { GetSystemFirmwareTable(RSMB, 0, Some(&mut table)) } as usize != size {
         return Err(MetricState::TemporarilyUnavailable);
     }
-    Ok(modules(&table))
+    Ok(table)
 }
 
 pub fn kind(code: Option<u32>) -> &'static str {
@@ -31,8 +49,29 @@ pub fn kind(code: Option<u32>) -> &'static str {
     }
 }
 
-/// `raw` : en-tête de 8 octets (dont la longueur utile), puis les structures SMBIOS.
 fn modules(raw: &[u8]) -> Vec<MemoryModule> {
+    structures(raw).into_iter().filter(|s| s.0 == 17).filter_map(|(_, fixed, strings)| module(fixed, strings)).collect()
+}
+
+fn max_speed(raw: &[u8]) -> Option<f64> {
+    let speed = |fixed: &[u8]| Some(u16::from_le_bytes(*fixed.get(20..)?.first_chunk()?) as f64);
+    structures(raw).into_iter().filter(|s| s.0 == 4).find_map(|(_, fixed, _)| speed(fixed).filter(|s| *s > 0.0))
+}
+
+fn chassis(raw: &[u8]) -> Option<&'static str> {
+    // Le bit de poids fort dit seulement s'il y a un verrou.
+    let kind = structures(raw).into_iter().find(|s| s.0 == 3)?.1.get(5)? & 0x7f;
+    match kind {
+        3..=7 | 15 | 16 | 35 | 36 => Some("Ordinateur de bureau"),
+        8..=10 | 14 | 31 | 32 => Some("Ordinateur portable"),
+        13 => Some("Tout-en-un"),
+        30 => Some("Tablette"),
+        _ => None,
+    }
+}
+
+/// Type, partie fixe et textes de chaque structure. `raw` : en-tête de 8 octets (dont la longueur utile), puis les structures.
+fn structures(raw: &[u8]) -> Vec<(u8, &[u8], &[u8])> {
     let mut found = Vec::new();
     let Some((header, mut rest)) = raw.split_first_chunk::<8>() else { return found };
     let length = u32::from_le_bytes([header[4], header[5], header[6], header[7]]) as usize;
@@ -42,9 +81,7 @@ fn modules(raw: &[u8]) -> Vec<MemoryModule> {
         let size = size as usize;
         let Some((fixed, tail)) = rest.split_at_checked(size).filter(|_| size >= 4) else { break };
         let Some(end) = tail.windows(2).position(|w| w == [0, 0]) else { break };
-        if kind == 17 {
-            found.extend(module(fixed, &tail[..end]));
-        }
+        found.push((kind, fixed, &tail[..end]));
         if kind == 127 {
             break;
         }
@@ -58,7 +95,7 @@ fn module(fixed: &[u8], strings: &[u8]) -> Option<MemoryModule> {
     let double = |at: usize| Some(u32::from_le_bytes(*fixed.get(at..)?.first_chunk()?) & 0x7fff_ffff);
     let text = |at: usize| {
         let index = (*fixed.get(at)? as usize).checked_sub(1)?;
-        Some(String::from_utf8_lossy(strings.split(|b| *b == 0).nth(index)?).trim().to_string())
+        Some(real(String::from_utf8_lossy(strings.split(|b| *b == 0).nth(index)?).trim()).to_string())
     };
     // 0 : inconnue ; 0xFFFF : trop grande pour ce champ, voir le champ étendu.
     let speed = |at: usize, extended: usize| {
@@ -134,6 +171,16 @@ mod tests {
         assert_eq!((found[1].capacity, found[1].rated_mts.value), (Some(64 << 30), Some(70000.0)));
         assert_eq!(found[1].configured_mts.value, None, "champ étendu à zéro : inconnue");
         assert_eq!(found[1].slot, "");
+    }
+
+    #[test]
+    fn frequence_maximale_et_cases_vides() {
+        let cpu = |mhz: u16| structure(4, 48, &[(20, &mhz.to_le_bytes())], b"AM4\0\0");
+        assert_eq!(max_speed(&table(&[ddr4(), cpu(0), cpu(4650)])), Some(4650.0), "socket vide ignoré");
+        let case = |kind: u8| chassis(&table(&[structure(3, 22, &[(5, &[kind])], b"\0\0")]));
+        assert_eq!((case(0x83), case(10), case(2)), (Some("Ordinateur de bureau"), Some("Ordinateur portable"), None));
+        assert_eq!((max_speed(&table(&[ddr4()])), max_speed(&[])), (None, None));
+        assert_eq!((real("Unknown"), real(" Default string "), real("Samsung")), ("", "", "Samsung"));
     }
 
     #[test]

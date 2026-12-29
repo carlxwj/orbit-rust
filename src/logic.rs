@@ -269,14 +269,22 @@ fn peripheral(key: &str, group: &[RawDevice]) -> Option<Peripheral> {
     } else {
         Category::Other
     };
+    // Windows range tout ce qui est soudé dans un seul groupe, contrôleurs USB compris : l'appareil retenu décide.
+    let link = format!("{} {}", best.instance_id, best.parent).to_lowercase();
     let connection = if any(&all, &["bthenum", "bthle"]) {
         Connection::Bluetooth
     } else if mentions_2_4_ghz(&names) {
         Connection::Wireless24
     } else if receiver {
         Connection::WirelessReceiver
+    } else if any(&link, &["hdaudio\\func_01&ven_1002", "hdaudio\\func_01&ven_10de"]) {
+        Connection::Display
+    } else if link.contains("hdaudio\\") {
+        Connection::Internal
     } else if all.contains("usb\\") {
         Connection::Usb
+    } else if group.iter().all(|r| starts_with_ignore_case(&r.instance_id, "ROOT\\") || starts_with_ignore_case(&r.parent, "ROOT\\")) {
+        Connection::Virtual
     } else {
         Connection::Unknown
     };
@@ -432,6 +440,11 @@ mod tests {
         assert_eq!(both("KB_test"), Category::Other);
         assert_eq!(one(named("Casque Bluetooth")).category, Category::Headset);
         assert_eq!(one(named("Clé 2,4 GHz")).connection, Connection::Wireless24);
+        let sound = |parent: &str| RawDevice { class_name: "AudioEndpoint".into(), instance_id: "SWD\\MMDEVAPI\\X".into(), parent: parent.into(), ..row() };
+        assert_eq!(one(sound("HDAUDIO\\FUNC_01&VEN_1002&DEV_AA01")).connection, Connection::Display);
+        assert_eq!(one(sound("HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897")).connection, Connection::Internal);
+        assert_eq!(one(sound("ROOT\\STEAMSTREAMINGSPEAKERS")).connection, Connection::Virtual);
+        assert_eq!(one(sound("USB\\VID_1234&PID_5678")).connection, Connection::Usb);
         assert_eq!(one(named("Clé 2.4G")).connection, Connection::Wireless24);
         assert_eq!(one(named("Version 2.4 gold")).connection, Connection::Unknown);
         assert_eq!(one(named("")).name, "Périphérique");

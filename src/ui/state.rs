@@ -175,6 +175,6 @@ pub fn category_icon(c: Category) -> Icon {
         Category::Controller => Icon::Gamepad,
         Category::Audio => Icon::Volume,
         Category::Receiver => Icon::Wifi,
-        Category::Other => Icon::Bluetooth,
+        Category::Other => Icon::Devices,
     }
 }

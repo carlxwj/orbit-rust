@@ -1,6 +1,7 @@
 //! La mesure rapide, répétée toutes les 1 à 10 s.
 use super::counters::{Counters, Values};
-use super::gpu::{Nvml, NvmlCard};
+use super::energy::Energy;
+use super::gpu::{Adl, CardSensors, Nvml};
 use super::*;
 use crate::logic::{CpuTimes, cpu_delta, network_rates, percent};
 use crate::model::*;
@@ -11,10 +12,12 @@ use std::time::{Duration, Instant};
 const MIN_CPU_GAP: Duration = Duration::from_millis(100);
 const SENSORS_EVERY: i64 = 30_000;
 
-/// Garde ce qu'il faut entre deux mesures (compteurs PDH, temps CPU, octets réseau, NVML).
+/// Garde ce qu'il faut entre deux mesures (compteurs PDH, temps CPU, octets réseau, énergie) et les sondes des pilotes graphiques.
 pub struct Fast {
     counters: Counters,
     nvml: Option<Nvml>,
+    adl: Option<Adl>,
+    energy: Energy,
     cpu: (Instant, Vec<CpuTimes>),
     network: Option<(i64, Vec<Adapter>)>,
     sensors: SensorCache,
@@ -25,6 +28,8 @@ impl Fast {
         Self {
             counters: Counters::open(),
             nvml: Nvml::load(),
+            adl: Adl::load(),
+            energy: Energy::open(),
             cpu: (Instant::now(), cpu::times()),
             network: None,
             sensors: SensorCache::default(),
@@ -48,6 +53,7 @@ impl Fast {
         self.counters = Counters::open();
         self.cpu = (Instant::now(), cpu::times());
         self.network = None;
+        self.energy.forget();
     }
 
     /// Relevés d'avant et de maintenant, ou `None` s'ils sont trop proches (l'ancien est alors gardé).
@@ -68,7 +74,8 @@ impl Fast {
                 Some(gpus) => gpus.clone(),
                 None => gpu::adapters().unwrap_or_default(),
             },
-            nvml: self.nvml.as_ref().map(Nvml::read).unwrap_or_default(),
+            sensors: [self.nvml.as_ref().map(Nvml::read), self.adl.as_ref().map(Adl::read)].into_iter().flatten().flatten().collect(),
+            cpu_power: self.energy.present().then(|| self.energy.watts()),
             counters: self.counters.read(),
             cpu_temperature: sensors::cpu_temperature(&self.sensors.values).map(|v| (v, self.sensors.at)),
             memory: system::memory().unwrap_or_default(),
@@ -118,7 +125,9 @@ impl SensorCache {
 
 struct Readings {
     gpus: Vec<GpuInfo>,
-    nvml: Vec<NvmlCard>,
+    sensors: Vec<CardSensors>,
+    /// `None` : aucun compteur d'énergie ; `Some(None)` : pas encore deux relevés.
+    cpu_power: Option<Option<f64>>,
     counters: Values,
     /// Valeur et heure de lecture.
     cpu_temperature: Option<(f64, i64)>,
@@ -130,7 +139,7 @@ struct Readings {
 fn assemble(r: Readings, cpu: Option<f64>, per_core: Vec<f64>, network: Vec<NetworkSample>, audio: Read<AudioState>) -> LiveSample {
     use MetricState::TemporarilyUnavailable;
     let c = &r.counters;
-    let mut cpu_temperature = Metric::new(r.cpu_temperature.map(|t| t.0), "LibreHardwareMonitor WMI").unit("°C");
+    let mut cpu_temperature = Metric::new(r.cpu_temperature.map(|t| t.0), "LibreHardwareMonitor").unit("°C");
     if let Some((_, at)) = r.cpu_temperature {
         cpu_temperature.updated_at = at;
     }
@@ -144,8 +153,11 @@ fn assemble(r: Readings, cpu: Option<f64>, per_core: Vec<f64>, network: Vec<Netw
         per_core,
         cpu_mhz: Metric::new(c.cpu_mhz, "PDH · fréquence de base × performance").unit("MHz").missing(TemporarilyUnavailable),
         cpu_temperature,
+        cpu_power: Metric::new(r.cpu_power.flatten(), "Compteur d’énergie Windows (EMI)")
+            .unit("W")
+            .missing(if r.cpu_power.is_some() { TemporarilyUnavailable } else { MetricState::Unsupported }),
         memory: r.memory,
-        gpus: gpu::samples(&r.gpus, &r.nvml, c),
+        gpus: gpu::samples(&r.gpus, &r.sensors, c),
         network,
         disk_read: Metric::new(c.disk_read, "PDH PhysicalDisk").unit("o/s").missing(TemporarilyUnavailable),
         disk_write: Metric::new(c.disk_write, "PDH PhysicalDisk").unit("o/s").missing(TemporarilyUnavailable),
@@ -165,7 +177,8 @@ mod tests {
     fn readings() -> Readings {
         Readings {
             gpus: Vec::new(),
-            nvml: Vec::new(),
+            sensors: Vec::new(),
+            cpu_power: None,
             counters: Values::default(),
             cpu_temperature: None,
             memory: system::memory().unwrap(),
@@ -181,7 +194,9 @@ mod tests {
         assert!(s.memory.total > 0);
         assert_eq!((s.disk_read.value, s.disk_activity.value, s.cpu_mhz.value), (None, None, None));
         assert_eq!((s.battery.value, s.battery.state), (None, MetricState::Unsupported));
-        assert_eq!(s.cpu_temperature.state, MetricState::Unsupported);
+        assert_eq!((s.cpu_temperature.state, s.cpu_power.state), (MetricState::Unsupported, MetricState::Unsupported));
+        let s = assemble(Readings { cpu_power: Some(None), ..readings() }, None, vec![], vec![], Err(MetricState::Error));
+        assert_eq!(s.cpu_power.state, MetricState::TemporarilyUnavailable);
     }
 
     #[test]
@@ -207,17 +222,20 @@ mod tests {
         };
         let start = Instant::now();
         let mut fast = Fast::new();
-        println!("ouverture : {:?} ; NVML : {}", start.elapsed(), fast.nvml.is_some());
+        println!("ouverture : {:?} ; NVML {} ; ADL {} ; énergie {}", start.elapsed(), fast.nvml.is_some(), fast.adl.is_some(), fast.energy.present());
         println!("premier relevé : fréquence {:?}, disque {:?}", fast.read(None).counters.cpu_mhz, fast.read(None).counters.disk_idle);
         std::thread::sleep(Duration::from_secs(1));
         println!("cœurs mesurés : {:?}", fast.cpu_step().map(|(a, b)| (a.len(), b.len())));
         let s = assemble(fast.read(None), None, Vec::new(), Vec::new(), Err(MetricState::Unsupported));
         println!("MHz {:?} ; activité {:?}", s.cpu_mhz.value, s.disk_activity.value);
+        println!("processeur : {:?} W", s.cpu_power.value);
         println!("lecture {:?} ; écriture {:?}", s.disk_read.value, s.disk_write.value);
         println!("mémoire {} / {} ; batterie {:?} ; durée {}", s.memory.used, s.memory.total, s.battery.state, s.uptime);
         for g in &s.gpus {
             println!("GPU : charge {:?}, utilisée {:?}, totale {:?}", g.load.value, g.used.value, g.total.value);
-            println!("GPU : partagée {:?}, température {:?}", g.shared.value, g.temperature.state);
+            println!("GPU : partagée {:?}, température {:?}", g.shared.value, g.temperature.value);
+            println!("GPU : point chaud {:?}, mémoire {:?} °C", g.hotspot.value, g.memory_temperature.value);
+            println!("GPU : {:?} MHz, mémoire {:?} MHz, {:?} W, ventilateur {:?} %", g.clock.value, g.memory_clock.value, g.power.value, g.fan.value);
         }
         assert!(!s.gpus.is_empty() && s.gpus[0].used.value.is_some() && s.gpus[0].load.value.is_some());
         let mut times = Vec::new();

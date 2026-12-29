@@ -215,11 +215,12 @@ fn connected(ui: &mut Ui, app: &AppState) -> Option<Page> {
     let find = |c: Category| {
         inv?.devices.iter().find(|d| d.presence != Presence::Disconnected && !app.device_hidden(d) && app.device_category(d) == c)
     };
-    let device = |c: Category| match find(c) {
+    // Un récepteur sans fil se déclare souris et clavier à la fois : sans souris reconnue, c'est lui le plus probable.
+    let device = |c: Category| match find(c).or_else(|| find(Category::Receiver).filter(|_| c == Category::Mouse)) {
         Some(d) => [
             app.device_name(d).to_string(),
             format::connection(app.device_connection(d)).into(),
-            d.battery.value.map_or("Batterie inconnue".into(), |b| format!("{} % de batterie", format::number(b, 0))),
+            d.battery.value.map_or(String::new(), |b| format!("{} % de batterie", format::number(b, 0))),
         ],
         None => [format::category(c).into(), if inv.is_some() { "Aucun appareil identifié" } else { "Lecture…" }.into(), String::new()],
     };

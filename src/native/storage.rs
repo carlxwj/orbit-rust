@@ -9,7 +9,8 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SEM_NOOPENFILEERRORBOX, SetThreadErrorMode, THREAD_ERROR_MODE};
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{
-    IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, IOCTL_STORAGE_PREDICT_FAILURE, IOCTL_STORAGE_QUERY_PROPERTY, StorageDeviceSeekPenaltyProperty,
+    IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, IOCTL_STORAGE_PREDICT_FAILURE, IOCTL_STORAGE_QUERY_PROPERTY, StorageAdapterTemperatureProperty,
+    StorageDeviceSeekPenaltyProperty, StorageDeviceTemperatureProperty,
 };
 use windows::Win32::System::WindowsProgramming::{DRIVE_NO_ROOT_DIR, DRIVE_REMOTE};
 use windows::core::{HSTRING, Owned};
@@ -30,6 +31,9 @@ pub struct NativeDisk {
     /// Même code que MSFT_PhysicalDisk.BusType : 17 = NVMe, 11 = SATA, 7 = USB.
     pub bus: u32,
     pub health: Option<&'static str>,
+    /// °C, si le disque la communique.
+    pub temperature: Option<f64>,
+    pub removable: bool,
 }
 
 /// Les disques, et les couples (numéro de disque, lettre de lecteur).
@@ -83,7 +87,8 @@ fn disk(number: u32) -> Option<NativeDisk> {
         input[..4].copy_from_slice(&property.to_le_bytes());
         ioctl(&device, IOCTL_STORAGE_QUERY_PROPERTY, &input, 8192)
     };
-    let (vendor, model, bus) = descriptor(&query(0)?)?;
+    let about = query(0)?;
+    let (vendor, model, bus) = descriptor(&about)?;
     let seek = query(StorageDeviceSeekPenaltyProperty.0 as u32).and_then(|b| media(&b));
     Some(NativeDisk {
         number,
@@ -93,6 +98,11 @@ fn disk(number: u32) -> Option<NativeDisk> {
         media: seek.or((bus == NVME).then_some(4)),
         bus,
         health: ioctl(&device, IOCTL_STORAGE_PREDICT_FAILURE, &[], 516).and_then(|b| health(&b)),
+        temperature: [StorageDeviceTemperatureProperty, StorageAdapterTemperatureProperty]
+            .iter()
+            .find_map(|p| temperature(&query(p.0 as u32)?)),
+        // STORAGE_DEVICE_DESCRIPTOR.RemovableMedia.
+        removable: about.get(10).is_some_and(|r| *r != 0),
     })
 }
 
@@ -141,6 +151,13 @@ fn media(bytes: &[u8]) -> Option<u32> {
     bytes.get(8).map(|penalty| if *penalty != 0 { 3 } else { 4 })
 }
 
+/// STORAGE_TEMPERATURE_DATA_DESCRIPTOR : le nombre de sondes à l'octet 12, la température de la première à l'octet 26.
+fn temperature(bytes: &[u8]) -> Option<f64> {
+    let word = |at: usize| Some(i16::from_le_bytes(*bytes.get(at..)?.first_chunk()?));
+    // 0x8000 : sonde muette. Un zéro ou une valeur folle n'est pas une mesure.
+    word(12).filter(|sensors| *sensors > 0).and_then(|_| word(26)).filter(|t| (1..150).contains(t)).map(f64::from)
+}
+
 fn health(bytes: &[u8]) -> Option<&'static str> {
     u32_at(bytes, 0).map(|failing| if failing == 0 { "Aucune panne prédite par le pilote" } else { "Panne prédite par le pilote" })
 }
@@ -168,15 +185,19 @@ impl Drop for Quiet {
 
 /// Accès 0 : seulement les questions permises sans droits administrateur.
 pub(super) fn open(path: &str) -> Option<Owned<HANDLE>> {
+    open_with(path, 0)
+}
+
+pub(super) fn open_with(path: &str, access: u32) -> Option<Owned<HANDLE>> {
     // SAFETY : chemin terminé par zéro ; la poignée est fermée par Owned.
     unsafe {
         let share = FILE_SHARE_READ | FILE_SHARE_WRITE;
-        CreateFileW(&HSTRING::from(path), 0, share, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None).ok().map(|h| Owned::new(h))
+        CreateFileW(&HSTRING::from(path), access, share, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None).ok().map(|h| Owned::new(h))
     }
 }
 
 /// Les octets réellement écrits par le pilote.
-fn ioctl(device: &Owned<HANDLE>, code: u32, input: &[u8], size: usize) -> Option<Vec<u8>> {
+pub(super) fn ioctl(device: &Owned<HANDLE>, code: u32, input: &[u8], size: usize) -> Option<Vec<u8>> {
     let mut output = vec![0u8; size];
     let mut returned = 0;
     // SAFETY : tampons vivants, tailles exactes, appel synchrone.
@@ -271,5 +292,16 @@ mod tests {
             );
         }
         println!("{letters:?} en {:?}", start.elapsed());
+    }
+
+    #[test]
+    fn temperature_du_disque() {
+        let mut b = vec![0u8; 40];
+        b[26] = 43;
+        assert_eq!(temperature(&b), None, "aucune sonde");
+        b[12] = 1;
+        assert_eq!(temperature(&b), Some(43.0));
+        b[26..28].copy_from_slice(&[0, 0x80]);
+        assert_eq!((temperature(&b), temperature(&b[..20])), (None, None));
     }
 }

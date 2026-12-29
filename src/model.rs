@@ -40,6 +40,10 @@ impl<T> Metric<T> {
         self.unit = Some(unit.into());
         self
     }
+    /// Donnée absente des mesures enregistrées par une version plus ancienne.
+    fn absent() -> Self {
+        Self::new(None, "")
+    }
     /// État à donner quand la valeur manque (sans effet si elle est là).
     pub fn missing(mut self, state: MetricState) -> Self {
         if self.value.is_none() {
@@ -93,6 +97,15 @@ pub enum Connection {
     Wireless24,
     #[serde(rename = "wireless_receiver")]
     WirelessReceiver,
+    /// Soudé à la carte mère.
+    #[serde(rename = "internal")]
+    Internal,
+    /// Son envoyé à un écran par la carte graphique.
+    #[serde(rename = "display")]
+    Display,
+    /// Créé par un logiciel.
+    #[serde(rename = "virtual")]
+    Virtual,
     #[serde(rename = "unknown")]
     Unknown,
 }
@@ -354,6 +367,10 @@ pub struct GpuSample {
     pub used: Metric<f64>,
     pub total: Metric<f64>,
     pub temperature: Metric<f64>,
+    #[serde(default = "Metric::absent")]
+    pub hotspot: Metric<f64>,
+    #[serde(default = "Metric::absent")]
+    pub memory_temperature: Metric<f64>,
     pub clock: Metric<f64>,
     pub memory_clock: Metric<f64>,
     pub power: Metric<f64>,
@@ -377,6 +394,8 @@ pub struct LiveSample {
     pub per_core: Vec<f64>,
     pub cpu_mhz: Metric<f64>,
     pub cpu_temperature: Metric<f64>,
+    #[serde(default = "Metric::absent")]
+    pub cpu_power: Metric<f64>,
     pub memory: MemorySample,
     pub gpus: Vec<GpuSample>,
     pub network: Vec<NetworkSample>,

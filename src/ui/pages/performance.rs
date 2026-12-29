@@ -1,4 +1,5 @@
 //! Performances : toutes les courbes de la session et le détail des mesures.
+use super::hardware::cpu_heat;
 use crate::format;
 use crate::ui::chart::{self, Line, Series};
 use crate::ui::kit::{self, text};
@@ -66,7 +67,7 @@ pub fn show(ui: &mut Ui, app: &mut AppState, st: &mut State) {
         }
     });
     kit::tiles(ui, 280.0, 2, 2, |ui, i| {
-        let details = |ui: &mut Ui, rows: [(&str, String); 2]| {
+        let details = |ui: &mut Ui, rows: &[(&str, String)]| {
             ui.spacing = 2.0;
             ui.space(4.0);
             rows.iter().for_each(|(label, value)| kit::detail(ui, label, value));
@@ -76,20 +77,21 @@ pub fn show(ui: &mut Ui, app: &mut AppState, st: &mut State) {
             kit::panel(ui, Icon::Disk, "Débits des disques", |ui| {
                 let rate = |v: Option<f64>| v.map_or_else(missing, |v| format::rate(Some(v)));
                 let (read, write) = (live.and_then(|l| l.disk_read.value), live.and_then(|l| l.disk_write.value));
-                details(ui, [("Lecture", rate(read)), ("Écriture", rate(write))]);
+                details(ui, &[("Lecture", rate(read)), ("Écriture", rate(write))]);
             });
         } else {
             kit::panel(ui, Icon::Gear, "Capteurs du processeur", |ui| {
                 let clock = live.map_or_else(missing, |l| format::metric(&l.cpu_mhz));
-                let heat = live.map_or_else(missing, |l| format::metric(&l.cpu_temperature));
-                details(ui, [("Fréquence déclarée", clock), ("Température", heat)]);
+                let power = live.map_or_else(missing, |l| format::metric(&l.cpu_power));
+                let heat = live.map_or_else(missing, |l| cpu_heat(Some(l)));
+                details(ui, &[("Fréquence déclarée", clock), ("Consommation", power), ("Température", heat)]);
             });
         }
     });
     kit::note(
         ui,
-        "Les courbes montrent les 180 dernières mesures. Une interruption ou une donnée absente laisse un vide. L’utilisation et la mémoire \
-         graphique viennent des compteurs de Windows ; certains capteurs peuvent rester indisponibles selon le matériel.",
+        "Les courbes montrent les 180 dernières mesures. Une interruption ou une donnée absente laisse un vide. La charge \
+         graphique vient du pilote NVIDIA ou AMD, sinon des compteurs de Windows ; certains capteurs peuvent rester indisponibles selon le matériel.",
     );
 }
 

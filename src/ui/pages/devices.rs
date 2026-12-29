@@ -29,8 +29,8 @@ struct Editor {
 
 const CATEGORIES: [Category; 7] =
     [Category::Keyboard, Category::Mouse, Category::Headset, Category::Controller, Category::Audio, Category::Receiver, Category::Other];
-const CONNECTIONS: [Connection; 5] =
-    [Connection::Usb, Connection::Bluetooth, Connection::Wireless24, Connection::WirelessReceiver, Connection::Unknown];
+const CONNECTIONS: [Connection; 8] =
+    [Connection::Usb, Connection::Bluetooth, Connection::Wireless24, Connection::WirelessReceiver, Connection::Internal, Connection::Display, Connection::Virtual, Connection::Unknown];
 const NAME_LIMIT: usize = 100;
 
 fn battery_text(d: &Peripheral) -> String {
@@ -38,6 +38,7 @@ fn battery_text(d: &Peripheral) -> String {
         (Some(v), ..) => format!("{} %", format::number(v, 0)),
         (_, Presence::Disconnected, _) => "Appareil déconnecté".into(),
         (_, _, MetricState::PermissionRequired | MetricState::TemporarilyUnavailable | MetricState::Error) => reason(d.battery.state),
+        _ if matches!(d.connection, Connection::Internal | Connection::Display | Connection::Virtual) => "Sans batterie".into(),
         _ => "Batterie non communiquée".into(),
     }
 }

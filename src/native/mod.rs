@@ -4,6 +4,7 @@ pub mod counters;
 pub mod cpu;
 pub mod devices;
 pub mod displays;
+pub mod energy;
 pub mod fast;
 pub mod gpu;
 pub mod inventory;

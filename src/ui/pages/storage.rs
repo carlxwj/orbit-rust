@@ -106,7 +106,7 @@ fn disk(ui: &mut Ui, d: &PhysicalDisk, heat: bool) {
     ui.painter().icon(vec2(head.left() + 13.0, head.center().y), 24.0, Icon::Disk, MUTED);
     let x = head.left() + 40.0;
     text(ui, vec2(x, head.top() + 1.0), format::or_unavailable(&d.model), 15.0, Weight::Semibold, INK, head.right() - x);
-    let about: Vec<&str> = [d.media.as_str(), &d.bus, &d.manufacturer].into_iter().filter(|t| !t.trim().is_empty()).collect();
+    let about: Vec<&str> = [d.media.as_str(), &d.bus, &d.manufacturer].into_iter().filter(|t| !t.trim().is_empty() && *t != format::UNAVAILABLE).collect();
     text(
         ui,
         vec2(x, head.top() + 22.0),
@@ -121,7 +121,8 @@ fn disk(ui: &mut Ui, d: &PhysicalDisk, heat: bool) {
         ("Santé selon Windows", d.health.value.clone().unwrap_or_else(|| reason(d.health.state))),
         ("Volumes", d.volumes.iter().map(|v| v.trim_end_matches('\\')).collect::<Vec<_>>().join(", ")),
     ];
-    if heat {
+    // Une clé USB n'a pas de sonde : une ligne vide n'apprendrait rien.
+    if heat && (d.temperature.value.is_some() || d.bus != "USB") {
         rows.push(("Température", reading(Some(&d.temperature))));
     }
     pairs(ui, &rows);

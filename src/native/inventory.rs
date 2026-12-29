@@ -44,6 +44,7 @@ fn gather() -> Raw {
         volumes: storage::volumes(),
         declared: system::declared(),
         smbios: smbios::read(),
+        facts: smbios::facts(),
         native_storage: storage::disks(),
         cpu: query(CIM, "Win32_Processor", &["Name", "Manufacturer", "NumberOfCores", "MaxClockSpeed", "L2CacheSize", "L3CacheSize"]),
         memory: query(
@@ -92,6 +93,7 @@ struct Raw {
     volumes: Vec<Volume>,
     declared: Declared,
     smbios: Vec<MemoryModule>,
+    facts: (Option<f64>, Option<&'static str>),
     native_storage: (Vec<NativeDisk>, Vec<(u32, char)>),
     cpu: Vec<Row>,
     memory: Vec<Row>,
@@ -115,14 +117,14 @@ struct Raw {
 }
 
 fn text(row: &Row, key: &str) -> String {
-    row.get(key).cloned().unwrap_or_default()
+    row.get(key).map(|v| smbios::real(v).to_string()).unwrap_or_default()
 }
 fn number<T: std::str::FromStr>(row: &Row, key: &str) -> Option<T> {
     row.get(key)?.parse().ok()
 }
 /// La valeur WMI, sinon celle du registre.
 fn or(value: String, fallback: String) -> String {
-    if value.is_empty() { fallback } else { value }
+    if value.is_empty() { smbios::real(&fallback).into() } else { value }
 }
 /// 0 veut dire « inconnu » pour une fréquence, un débit ou un cache.
 fn positive(row: &Row, key: &str, source: &'static str, unit: &'static str) -> Metric<f64> {
@@ -151,8 +153,10 @@ fn assemble(raw: Raw) -> Inventory {
         "aarch64" => "arm64",
         other => other,
     };
+    let base = positive(&cpu, "MaxClockSpeed", "WMI", "MHz").missing(state("cpu"));
+    let model = or(text(&board, "Product"), declared.board);
     let caption = or(text(&os, "Caption"), declared.os);
-    let machine = [text(&computer, "Manufacturer"), text(&computer, "Model")];
+    let machine = [raw.facts.1.unwrap_or_default().into(), text(&computer, "Manufacturer"), text(&computer, "Model")];
     let mut volumes = raw.volumes;
     if volumes.is_empty() {
         volumes.extend(system_volume());
@@ -166,7 +170,11 @@ fn assemble(raw: Raw) -> Inventory {
         timestamp: now(),
         cpu: CpuInfo {
             model: or(or(text(&cpu, "Name"), declared.cpu), UNAVAILABLE.into()),
-            manufacturer: or(text(&cpu, "Manufacturer"), declared.cpu_vendor),
+            manufacturer: match or(text(&cpu, "Manufacturer"), declared.cpu_vendor).as_str() {
+                "AuthenticAMD" => "AMD".into(),
+                "GenuineIntel" => "Intel".into(),
+                other => other.into(),
+            },
             architecture: architecture.into(),
             logical: super::cpu::logical(),
             // Windows d'abord : WMI donne une ligne par processeur, donc un nombre trop petit sur une carte à deux processeurs.
@@ -174,8 +182,9 @@ fn assemble(raw: Raw) -> Inventory {
                 Some(cores) => Metric::new(Some(cores), "Topologie Windows").unit("cœurs"),
                 None => positive(&cpu, "NumberOfCores", "WMI", "cœurs").missing(state("cpu")),
             },
-            nominal_mhz: Metric::new(None, "Fréquence de base non certifiée").unit("MHz"),
-            max_mhz: positive(&cpu, "MaxClockSpeed", "WMI", "MHz").missing(state("cpu")),
+            // Malgré son nom, MaxClockSpeed est la fréquence de base ; le maximum est dans la table du BIOS.
+            max_mhz: Metric::new(raw.facts.0.filter(|max| *max >= base.value.unwrap_or(0.0)), "SMBIOS").unit("MHz"),
+            nominal_mhz: base,
             l2_kib: positive(&cpu, "L2CacheSize", "WMI", "Kio").missing(state("cpu")),
             l3_kib: positive(&cpu, "L3CacheSize", "WMI", "Kio").missing(state("cpu")),
         },
@@ -191,19 +200,19 @@ fn assemble(raw: Raw) -> Inventory {
             architecture: or(text(&os, "OSArchitecture"), architecture.into()),
             machine_type: machine.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · "),
             boot_time: now() - (system::uptime() * 1000.0) as i64,
-            account_type: "Non déterminé".into(),
+            account_type: raw.profile.account_type,
             photo: raw.profile.photo,
         },
         board: BoardInfo {
             manufacturer: or(text(&board, "Manufacturer"), declared.board_vendor),
-            model: or(text(&board, "Product"), declared.board),
+            chipset: Metric::new(chipset(&model), "Nom de la carte mère"),
+            model,
             revision: or(text(&board, "Version"), declared.board_version),
             bios: or(text(&bios, "SMBIOSBIOSVersion"), declared.bios),
             bios_date: date(&or(text(&bios, "ReleaseDate"), declared.bios_date)),
             uefi: Metric::new(raw.firmware.0, "GetFirmwareType"),
             tpm: Metric::new(raw.tpm, "TPM Base Services").missing(state("tpm")),
             secure_boot: Metric::new(raw.firmware.1, "SecureBoot/State"),
-            chipset: Metric::new(None, "Non exposé"),
         },
         volumes,
         disks,
@@ -268,6 +277,22 @@ fn module(row: &Row) -> MemoryModule {
     }
 }
 
+/// Le chipset, que Windows ne donne pas : son nom est dans celui de la carte mère (« PRIME B550-PLUS »).
+fn chipset(board: &str) -> Option<String> {
+    const AMD: &str = "A320 B350 X370 X399 B450 X470 A520 B550 X570 A620 B650 X670 B840 B850 X870 TRX40 TRX50 WRX80 WRX90";
+    const INTEL: &str = "H81 B85 Z87 H87 Z97 H97 X99 H110 B150 H170 Z170 B250 H270 Z270 X299 H310 B360 B365 H370 Z370 Z390 \
+                         H410 B460 H470 Z490 H510 B560 H570 Z590 H610 B660 H670 Z690 B760 H770 Z790 H810 B860 Z890";
+    board.to_uppercase().split(|c: char| !c.is_ascii_alphanumeric()).find_map(|word| {
+        let known = |list: &str, maker| {
+            // Le reste (« M », « I »…) est le format de la carte ; seul « E » fait partie du nom, chez AMD.
+            let name = list.split_whitespace().find(|n| word.strip_prefix(n).is_some_and(|r| r.len() < 3 && !r.contains(|c: char| c.is_ascii_digit())))?;
+            let extreme = maker == "AMD" && word[name.len()..].starts_with('E');
+            Some(format!("{maker} {name}{}", if extreme { "E" } else { "" }))
+        };
+        known(AMD, "AMD").or_else(|| known(INTEL, "Intel"))
+    })
+}
+
 /// WMI d'abord, IOCTL sinon. Une lettre n'est attribuée que si un seul disque a ce modèle et cette taille.
 fn disks(physical: &[Row], map: &[Row], partitions: &[Row], native: &[NativeDisk], native_letters: &[(u32, char)]) -> Vec<PhysicalDisk> {
     let numbered: Vec<(u32, String, Option<u64>)> = if map.is_empty() {
@@ -291,9 +316,9 @@ fn disks(physical: &[Row], map: &[Row], partitions: &[Row], native: &[NativeDisk
             manufacturer: d.vendor.clone(),
             capacity: d.size,
             bus: bus(Some(d.bus)).into(),
-            media: media(d.media).into(),
+            media: media(d.media, d.removable).into(),
             health: Metric::new(d.health.map(String::from), "IOCTL_STORAGE_PREDICT_FAILURE"),
-            temperature: Metric::new(None, "SMART/NVMe non exposé").unit("°C"),
+            temperature: Metric::new(d.temperature, "IOCTL_STORAGE_QUERY_PROPERTY").unit("°C"),
             volumes: volumes(Some(d.number)),
         };
         return native.iter().map(disk).collect();
@@ -308,14 +333,17 @@ fn disks(physical: &[Row], map: &[Row], partitions: &[Row], native: &[NativeDisk
             Some(2) => Some("Défaillant"),
             _ => None,
         };
+        let id = text(r, "DeviceId");
+        // Même numéro et même taille : c'est bien le même disque.
+        let read = native.iter().find(|d| d.number.to_string() == id && d.size.is_some() && d.size == capacity);
         PhysicalDisk {
-            id: text(r, "DeviceId"),
+            id,
             manufacturer: text(r, "Manufacturer"),
             capacity,
             bus: bus(number(r, "BusType")).into(),
-            media: media(number(r, "MediaType")).into(),
+            media: media(number(r, "MediaType"), read.is_some_and(|d| d.removable)).into(),
             health: Metric::new(health.map(String::from), "MSFT_PhysicalDisk"),
-            temperature: Metric::new(None, "SMART/NVMe non exposé").unit("°C"),
+            temperature: Metric::new(read.and_then(|d| d.temperature), "IOCTL_STORAGE_QUERY_PROPERTY").unit("°C"),
             volumes: volumes(number_),
             model,
         }
@@ -342,10 +370,11 @@ fn bus(code: Option<u32>) -> &'static str {
     }
 }
 
-fn media(code: Option<u32>) -> &'static str {
+fn media(code: Option<u32>, removable: bool) -> &'static str {
     match code {
         Some(3) => "HDD",
         Some(4) => "SSD",
+        _ if removable => "Support amovible",
         _ => UNAVAILABLE,
     }
 }
@@ -408,6 +437,14 @@ mod tests {
         assert_eq!((i.cpu.physical.value, i.memory[0].configured_mts.value), (Some(8.0), Some(5200.0)));
         assert_eq!((i.board.model.as_str(), i.system.os.as_str(), i.system.build.as_str()), ("Carte firmware", "Windows 11", "123.456"));
         assert_eq!((i.board.bios_date.as_str(), i.board.tpm.state), ("2026-10-15", MetricState::PermissionRequired));
+    }
+
+    #[test]
+    fn chipset_dans_le_nom_de_la_carte() {
+        let found = |name| chipset(name).unwrap_or_default();
+        assert_eq!((found("PRIME B550-PLUS"), found("B450M DS3H")), ("AMD B550".into(), "AMD B450".into()));
+        assert_eq!((found("ROG STRIX X670E-F GAMING"), found("MPG Z790I EDGE")), ("AMD X670E".into(), "Intel Z790".into()));
+        assert_eq!((chipset("Aspire A315-21"), chipset("0B5501"), chipset("")), (None, None, None));
     }
 
     #[test]
@@ -507,6 +544,34 @@ mod tests {
             println!("périphériques {} écrans {} cartes réseau {}", i.devices.len(), i.displays.len(), i.adapters.len());
             println!("Wi-Fi {:?} VPN {:?} Bluetooth {}", i.wifi.state, i.vpn.state, i.bluetooth_present);
             println!("problèmes {:?}", i.issues.iter().map(|i| (&i.collector, i.state)).collect::<Vec<_>>());
+        }
+    }
+
+    /// Chaque champ vide ou indisponible, avec son chemin : ce que l'interface ne peut pas montrer.
+    #[test]
+    #[ignore = "lit la vraie machine"]
+    fn champs_vides_reels() {
+        let mut fast = crate::native::fast::Fast::new();
+        let i = read();
+        fast.sample(Some(&i), &[]);
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let live = fast.sample(Some(&i), &[]);
+        println!("CPU {:?} / {:?} MHz ; chipset {:?} ; {} ; {}", i.cpu.nominal_mhz.value, i.cpu.max_mhz.value, i.board.chipset.value, i.system.account_type, i.system.machine_type);
+        i.disks.iter().for_each(|d| println!("disque {} {} {:?} °C", d.media, d.bus, d.temperature.value));
+        i.devices.iter().for_each(|d| println!("{} : {:?} {:?}", d.name, d.category, d.connection));
+        for text in [format!("{i:#?}"), format!("{live:#?}")] {
+            let mut path: Vec<(usize, &str)> = Vec::new();
+            for l in text.lines() {
+                let (t, depth) = (l.trim(), l.len() - l.trim_start().len());
+                path.retain(|(d, _)| *d < depth);
+                let empty = [": None", ": \"\"", "Non disponible", ": []", "Unknown", ": 0,", "Unsupported", "TemporarilyUnavailable", "PermissionRequired"];
+                if empty.iter().any(|e| t.contains(e)) {
+                    println!("{} {t}", path.iter().map(|p| p.1).collect::<Vec<_>>().join("/"));
+                }
+                if t.ends_with(['{', '[', '(']) || t.starts_with("name:") || t.starts_with("source:") {
+                    path.push((depth, t.trim_end_matches(['{', '[', '(', ' '])));
+                }
+            }
         }
     }
 }

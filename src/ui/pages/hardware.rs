@@ -151,13 +151,28 @@ fn cpu(ui: &mut Ui, cpu: &CpuInfo, live: Option<&LiveSample>, heat: bool) {
             ("Fréquence maximale déclarée", reading(Some(&cpu.max_mhz))),
         ];
         if heat {
-            rows.push(("Température", reading(live.map(|l| &l.cpu_temperature))));
+            rows.push(("Température", cpu_heat(live)));
         }
+        rows.push(("Consommation", reading(live.map(|l| &l.cpu_power))));
         rows.push(("Cache L2", reading(Some(&cpu.l2_kib))));
         rows.push(("Cache L3", reading(Some(&cpu.l3_kib))));
         pairs(ui, &rows);
-        kit::note(ui, "La fréquence maximale est celle déclarée à Windows : ce n’est pas forcément le boost annoncé par le fabricant.");
+        kit::note(ui, "La fréquence maximale est celle déclarée par le BIOS : elle ne tient pas compte d’un overclock.");
+        if heat && live.is_some_and(|l| l.cpu_temperature.value.is_none()) {
+            kit::note(ui, HEAT_HELP);
+        }
     });
+}
+
+const HEAT_HELP: &str = "Windows ne donne pas la température du processeur. Orbit la lit dans LibreHardwareMonitor s’il est lancé \
+     avec son serveur web (menu Options, Remote Web Server, Run).";
+
+/// La température du processeur, ou ce qu'il faut pour l'avoir.
+pub(super) fn cpu_heat(live: Option<&LiveSample>) -> String {
+    match live.map(|l| &l.cpu_temperature) {
+        Some(t) if t.value.is_none() && t.state == MetricState::Unsupported => "LibreHardwareMonitor requis".into(),
+        t => reading(t),
+    }
 }
 
 /// Une barre par processeur logique ; le survol donne la valeur exacte.
@@ -230,6 +245,12 @@ fn gpus(ui: &mut Ui, gpus: &[GpuInfo], live: Option<&LiveSample>, heat: bool) {
             ];
             if heat {
                 rows.push(("Température", m(|n| &n.temperature)));
+                // Peu de pilotes les donnent : pas de ligne vide pour les autres.
+                for (label, f) in [("Point chaud", (|n| &n.hotspot) as fn(&GpuSample) -> &Metric<f64>), ("Température de la mémoire", |n| &n.memory_temperature)] {
+                    if now.is_some_and(|n| f(n).value.is_some()) {
+                        rows.push((label, m(f)));
+                    }
+                }
             }
             rows.push(("Pilote", g.driver.clone()));
             rows.push(("Date du pilote", g.driver_date.clone()));
@@ -269,6 +290,7 @@ fn memory(ui: &mut Ui, modules: &[MemoryModule], live: Option<&LiveSample>) {
         });
         return;
     }
+    let named = |text: &str| if text.trim().is_empty() { "Non indiqué".into() } else { text.to_string() };
     kit::tiles(ui, 290.0, 3, modules.len(), |ui, i| {
         let m = &modules[i];
         let slot = if m.slot.trim().is_empty() { format!("Barrette {}", i + 1) } else { m.slot.clone() };
@@ -278,8 +300,8 @@ fn memory(ui: &mut Ui, modules: &[MemoryModule], live: Option<&LiveSample>) {
             for (label, value) in [
                 ("Capacité", size(m.capacity.map(|v| v as f64))),
                 ("Type", m.kind.clone()),
-                ("Fabricant", m.manufacturer.clone()),
-                ("Référence", m.part.clone()),
+                ("Fabricant", named(&m.manufacturer)),
+                ("Référence", named(&m.part)),
                 ("Débit annoncé", reading(Some(&m.rated_mts))),
                 ("Débit configuré", reading(Some(&m.configured_mts))),
             ] {
@@ -292,6 +314,9 @@ fn memory(ui: &mut Ui, modules: &[MemoryModule], live: Option<&LiveSample>) {
         "Le débit de la mémoire est en MT/s (millions de transferts par seconde). \
          La fréquence d’horloge en MHz est deux fois plus basse.",
     );
+    if modules.iter().any(|m| m.manufacturer.trim().is_empty() || m.part.trim().is_empty()) {
+        kit::note(ui, "« Non indiqué » : le BIOS ne connaît pas le fabricant ou la référence de cette barrette.");
+    }
 }
 
 fn board(ui: &mut Ui, b: &BoardInfo) {
@@ -350,7 +375,7 @@ fn sensors(ui: &mut Ui, inv: &Inventory, heat: bool) {
             kit::note(ui, &format!("Valeurs relevées à {}, avec l’inventaire.", format::hour(inv.timestamp)));
         }
     });
-    kit::note(ui, "Ces capteurs viennent de LibreHardwareMonitor, seulement s’il tourne déjà sur ce PC.");
+    kit::note(ui, "Ces capteurs viennent de LibreHardwareMonitor, s’il est lancé avec son serveur web (menu Options, Remote Web Server, Run).");
 }
 
 /// Conduit l'interface sans fenêtre ni carte graphique : trouve les contrôles par leur nom d'accessibilité.

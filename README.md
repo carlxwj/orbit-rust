@@ -30,7 +30,7 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 
 ## Quand une donnée manque
 
-Orbit affiche « Non disponible » plutôt qu'un zéro ou une estimation. C'est le cas de la température du processeur, que Windows ne donne pas sans pilote : elle apparaît seulement si LibreHardwareMonitor tourne déjà. La température de la carte graphique n'est lue que sur les cartes NVIDIA.
+Orbit affiche « Non disponible » plutôt qu'un zéro ou une estimation. C'est le cas de la température du processeur, que Windows ne donne pas sans pilote : elle apparaît seulement si LibreHardwareMonitor est lancé avec son serveur web (menu Options, Remote Web Server, Run). Température, fréquences, consommation et ventilateur de la carte graphique viennent du pilote NVIDIA ou AMD ; les cartes Intel ne sont pas encore lues.
 
 Orbit n'installe aucun pilote et ne demande pas les droits administrateur. Une appli que vous installez depuis la page Installation peut, elle, les demander.
 

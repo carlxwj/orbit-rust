@@ -28,9 +28,9 @@ pub fn read() -> Read<Vec<RawDevice>> {
         let level = set.property(&info, &BLUETOOTH_BATTERY);
         let battery = level.as_deref().ok().and_then(battery_level);
         rows.push(RawDevice {
-            instance_id,
             container: set.property(&info, &DEVPKEY_Device_ContainerId).ok().and_then(|b| container(&b)).unwrap_or_default(),
-            parent: parent(info.DevInst),
+            parent: audio_adapter(&instance_id).unwrap_or_else(|| parent(info.DevInst)),
+            instance_id,
             name,
             manufacturer: set.text(&info, SPDRP_MFG),
             class_name,
@@ -163,6 +163,16 @@ pub(super) fn registry(key: &str, name: &str) -> Option<Vec<u8>> {
     };
     bytes.truncate(size as usize);
     code.is_ok().then_some(bytes)
+}
+
+/// La carte son derrière une sortie ou un micro : pour Windows, leur parent n'est qu'un bus logiciel.
+fn audio_adapter(instance: &str) -> Option<String> {
+    let (flow, guid) = instance.strip_prefix(r"SWD\MMDEVAPI\{0.0.")?.split_once(".00000000}.")?;
+    let kind = if flow == "0" { "Render" } else { "Capture" };
+    let key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\{kind}\{guid}\Properties");
+    // PKEY du chemin de la carte, écrit « {1}.HDAUDIO\… ».
+    let path = utf16(&registry(&key, "{b3f8fa53-0004-438e-9003-51a46e139bfc},2")?);
+    path.split_once('.').map(|(_, id)| id.to_string())
 }
 
 fn parent(device: u32) -> String {

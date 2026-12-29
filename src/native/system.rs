@@ -11,7 +11,8 @@ use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::SystemInformation::*;
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::System::WindowsProgramming::GetUserNameW;
-use windows::core::PWSTR;
+use windows::Win32::NetworkManagement::NetManagement::{NetApiBufferFree, NetUserGetInfo, USER_INFO_24};
+use windows::core::{HSTRING, PWSTR};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Profile {
@@ -19,6 +20,8 @@ pub struct Profile {
     pub username: String,
     pub display_name: String,
     pub photo: Option<String>,
+    /// Vide si Windows ne le dit pas (compte d'entreprise, par exemple).
+    pub account_type: String,
 }
 
 pub fn profile() -> Read<Profile> {
@@ -26,6 +29,7 @@ pub fn profile() -> Read<Profile> {
     Ok(Profile {
         hostname: hostname().unwrap_or_default(),
         display_name: display_name().filter(|n| !n.is_empty()).unwrap_or_else(|| username.clone()),
+        account_type: account_type(&username).unwrap_or_default().into(),
         username,
         photo: photo(),
     })
@@ -52,6 +56,17 @@ fn display_name() -> Option<String> {
     let mut size = name.len() as u32;
     // SAFETY : `size` annonce la longueur de `name`.
     unsafe { GetUserNameExW(NameDisplay, Some(PWSTR(name.as_mut_ptr())), &mut size) }.then(|| wide(&name))
+}
+
+fn account_type(username: &str) -> Option<&'static str> {
+    let mut info = std::ptr::null_mut();
+    // SAFETY : au niveau 24, Windows alloue un USER_INFO_24, libéré ici après lecture.
+    unsafe {
+        let status = NetUserGetInfo(None, &HSTRING::from(username), 24, &mut info);
+        let internet = (status == 0 && !info.is_null()).then(|| (*info.cast::<USER_INFO_24>()).usri24_internet_identity.as_bool());
+        NetApiBufferFree(Some(info.cast()));
+        internet.map(|yes| if yes { "Compte Microsoft" } else { "Compte local" })
+    }
 }
 
 fn photo() -> Option<String> {
