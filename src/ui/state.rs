@@ -3,6 +3,7 @@ use crate::apps::{self, Step};
 use crate::core::{Bootstrap, Command, Core, Event};
 use crate::diagnostics::lab::LabSession;
 use crate::model::*;
+use crate::tweaks::States;
 use rust_glass::prelude::*;
 use std::collections::{BTreeSet, HashMap};
 
@@ -45,6 +46,16 @@ impl Apps {
     }
 }
 
+/// La page Optimisation.
+#[derive(Default)]
+pub struct Tweaks {
+    pub states: States,
+    /// La page a déjà demandé une lecture ; remis à zéro quand on la quitte.
+    pub asked: bool,
+    pub busy: bool,
+    pub restoring: bool,
+}
+
 pub struct AppState {
     pub core: Core,
     pub prefs: Preferences,
@@ -57,6 +68,7 @@ pub struct AppState {
     pub images: HashMap<String, ImageId>,
     pub search: bool,
     pub apps: Apps,
+    pub tweaks: Tweaks,
 }
 
 impl AppState {
@@ -73,6 +85,7 @@ impl AppState {
             images: HashMap::new(),
             search: false,
             apps: Apps::default(),
+            tweaks: Tweaks::default(),
         }
     }
 
@@ -145,6 +158,11 @@ impl AppState {
                 self.apps.check(ids);
                 ctx.toast(None, if n > 1 { format!("{n} applis cochées depuis la liste.") } else { "Une appli cochée depuis la liste.".into() });
             }
+            Event::Tweaks(states) => {
+                self.tweaks.busy = false;
+                self.tweaks.states = states;
+            }
+            Event::RestorePoint => self.tweaks.restoring = false,
             Event::Toast(t) => ctx.toast(None, t),
             Event::Show | Event::Quit => {}
         }

@@ -22,6 +22,7 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 - **Historique** : une heure de mesures, si on l'active.
 - **Cartographie** : ce qui est relié à quoi, d'après Windows.
 - **Installation** : cocher des applis parmi 253, les installer à la suite avec winget, et garder la liste dans un fichier pour la rouvrir après un formatage.
+- **Optimisation** : onze réglages Windows (jeux, démarrage, publicité), chacun avec son effet et son risque. Les éteindre remet l'état d'avant.
 - **Concentration** : un minuteur avec notification.
 
 ![Courbes de performances](docs/performances.png)
@@ -32,7 +33,7 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 
 Orbit affiche « Non disponible » plutôt qu'un zéro ou une estimation. C'est le cas de la température du processeur, que Windows ne donne pas sans pilote : elle apparaît seulement si LibreHardwareMonitor est lancé avec son serveur web (menu Options, Remote Web Server, Run). Température, fréquences, consommation et ventilateur de la carte graphique viennent du pilote NVIDIA ou AMD ; les cartes Intel ne sont pas encore lues.
 
-Orbit n'installe aucun pilote et ne demande pas les droits administrateur. Une appli que vous installez depuis la page Installation peut, elle, les demander.
+Orbit n'installe aucun pilote et fonctionne sans droits administrateur. Windows demande votre accord dans trois cas : un point de restauration, les deux réglages d'Optimisation qui touchent tout le PC, et certaines applis de la page Installation.
 
 ## Consommation
 

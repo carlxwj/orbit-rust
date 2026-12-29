@@ -5,7 +5,7 @@ use crate::engine::World;
 use crate::model::*;
 use crate::native::{self, Read, fast::Fast};
 use crate::storage::{self, Store};
-use crate::{startup, tray, window};
+use crate::{startup, tray, tweaks, window};
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
@@ -137,6 +137,16 @@ impl World for Machine {
             let file = dialog("Ouvrir une liste d’applis").add_filter("Liste d’applis", &["json"]).pick_file();
             Done::AppList(file.map(|f| apps::open_list(&f)))
         })
+    }
+    fn tweaks(&self, changes: Vec<(&'static str, bool)>) -> bool {
+        let store = Store::new(self.dir.clone());
+        self.spawn("orbit-tweaks", move || {
+            let (states, error) = tweaks::apply(&store, &changes);
+            Done::Tweaks(states, error)
+        })
+    }
+    fn restore_point(&self) -> bool {
+        self.spawn("orbit-restore", || Done::RestorePoint(tweaks::restore_point()))
     }
 
     fn starts_at_login(&self) -> Option<bool> {

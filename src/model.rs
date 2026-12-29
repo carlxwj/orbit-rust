@@ -72,6 +72,7 @@ pub enum Page {
     Lab,
     Topology,
     Install,
+    Optimize,
     History,
 }
 

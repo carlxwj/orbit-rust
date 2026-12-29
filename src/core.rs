@@ -7,6 +7,7 @@ use crate::machine::Machine;
 use crate::model::*;
 use crate::native::Read;
 use crate::storage::{Store, WindowBounds};
+use crate::tweaks::States;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -59,6 +60,9 @@ pub enum Command {
     InstallCancel,
     SaveAppList(BTreeSet<String>),
     OpenAppList,
+    /// Change ces réglages Windows ; liste vide : les lire seulement.
+    Tweaks(Vec<(&'static str, bool)>),
+    RestorePoint,
     /// La fenêtre est visible, ou cachée/réduite.
     Visible(bool),
     /// Un périphérique ou un écran a changé.
@@ -89,6 +93,9 @@ pub enum Done {
     Installed(String, Step),
     /// `None` : choix annulé.
     AppList(Option<Result<BTreeSet<String>, &'static str>>),
+    Tweaks(States, Option<&'static str>),
+    /// Le message à montrer.
+    RestorePoint(&'static str),
 }
 
 /// L'inventaire et ce qui se lit avec lui.
@@ -119,6 +126,10 @@ pub enum Event {
     Installs(Vec<(String, Step)>),
     /// Liste ouverte depuis un fichier.
     AppList(BTreeSet<String>),
+    /// État réel des réglages Windows ; un réglage illisible n'y est pas.
+    Tweaks(States),
+    /// Le point de restauration est fini, réussi ou non.
+    RestorePoint,
     /// Message court à montrer.
     Toast(String),
     /// Ramener la fenêtre devant (zone de notification, seconde ouverture).

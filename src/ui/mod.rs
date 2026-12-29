@@ -21,7 +21,7 @@ use std::sync::mpsc::Receiver;
 use theme::*;
 
 /// Ordre de la barre latérale ; Alt+1 à Alt+9 ouvrent les neuf premières.
-const NAVIGATION: [Page; 15] = [
+const NAVIGATION: [Page; 16] = [
     Page::Overview,
     Page::Performance,
     Page::Hardware,
@@ -32,6 +32,7 @@ const NAVIGATION: [Page; 15] = [
     Page::Audio,
     Page::Diagnostics,
     Page::Install,
+    Page::Optimize,
     Page::Lab,
     Page::History,
     Page::Topology,

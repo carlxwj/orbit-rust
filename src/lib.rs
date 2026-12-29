@@ -15,5 +15,6 @@ pub mod native;
 pub mod startup;
 pub mod storage;
 pub mod tray;
+pub mod tweaks;
 pub mod ui;
 pub mod window;

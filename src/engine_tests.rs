@@ -80,6 +80,12 @@ impl World for Fake {
         self.log(|l| l.dialogs.push("liste".into()));
         true
     }
+    fn tweaks(&self, _: Vec<(&'static str, bool)>) -> bool {
+        false
+    }
+    fn restore_point(&self) -> bool {
+        false
+    }
     fn starts_at_login(&self) -> Option<bool> {
         self.log(|l| l.in_windows)
     }

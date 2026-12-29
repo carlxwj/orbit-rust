@@ -38,6 +38,8 @@ pub trait World {
     fn read_apps(&self) -> bool;
     fn install(&self, id: String) -> bool;
     fn open_app_list(&self) -> bool;
+    fn tweaks(&self, changes: Vec<(&'static str, bool)>) -> bool;
+    fn restore_point(&self) -> bool;
     /// Orbit est-il dans le démarrage de Windows ? `None` : on ne regarde pas (essais).
     fn starts_at_login(&self) -> Option<bool>;
     fn start_at_login(&self, on: bool) -> bool;
@@ -338,6 +340,17 @@ impl<W: World> Engine<W> {
             }
             Command::SaveAppList(ids) if ids.is_empty() => self.toast("Cochez d’abord des applis."),
             Command::SaveAppList(ids) => self.export("Enregistrer ma liste d’applis", "mes-applis.json".into(), apps::write_list(&ids)),
+            // L'interface attend chaque réponse avant de redemander.
+            Command::Tweaks(changes) => {
+                if !self.world.tweaks(changes) {
+                    self.handle(Command::Done(Done::Tweaks(Default::default(), Some("Windows n’a pas pu lire ces réglages."))));
+                }
+            }
+            Command::RestorePoint => {
+                if !self.world.restore_point() {
+                    self.handle(Command::Done(Done::RestorePoint("Le point de restauration n’a pas pu être lancé.")));
+                }
+            }
             Command::OpenAppList => {
                 if !self.dialog {
                     self.dialog = self.world.open_app_list();
@@ -414,6 +427,16 @@ impl<W: World> Engine<W> {
                     Some(Ok(ids)) => self.out.push(Event::AppList(ids)),
                     Some(Err(e)) => self.toast(e),
                 }
+            }
+            Done::Tweaks(states, error) => {
+                if let Some(e) = error {
+                    self.toast(e);
+                }
+                self.out.push(Event::Tweaks(states));
+            }
+            Done::RestorePoint(message) => {
+                self.toast(message);
+                self.out.push(Event::RestorePoint);
             }
             Done::Opened(ok) => {
                 if !ok {

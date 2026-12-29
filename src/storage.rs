@@ -14,6 +14,7 @@ const WINDOW: &str = "window.json";
 const LAB: &str = "performance-lab.json";
 const HISTORY: &str = "metrics-history.json";
 const FOCUS: &str = "focus-history.json";
+const TWEAKS: &str = "windows-tweaks.json";
 const LOG: &str = "diagnostics.log";
 const AVATAR: &str = "avatar.png";
 
@@ -226,6 +227,14 @@ impl Store {
     }
 
     /// Supprime l'historique des mesures.
+    /// L'état d'avant des réglages Windows. « Effacer les données » le garde : sans lui, on ne saurait plus annuler.
+    pub fn load_tweaks(&self) -> crate::tweaks::Saved {
+        self.read(TWEAKS).unwrap_or_default()
+    }
+    pub fn save_tweaks(&self, s: &crate::tweaks::Saved) -> io::Result<()> {
+        self.save(TWEAKS, s)
+    }
+
     pub fn clear_history(&self) {
         self.remove(HISTORY);
     }
@@ -285,7 +294,7 @@ impl Store {
         let _ = write(&path, &log);
     }
 
-    /// Efface tous les fichiers d'Orbit, et seulement eux.
+    /// Efface les fichiers d'Orbit, et seulement eux ; `TWEAKS` reste, il sert à annuler.
     pub fn reset(&self) {
         for name in [WINDOW, LAB, HISTORY, FOCUS, LOG, PREFERENCES] {
             self.remove(name);
