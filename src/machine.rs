@@ -1,4 +1,5 @@
 //! Le vrai PC vu par le cœur : lectures natives, boîtes de dialogue, ouverture d'une page Windows.
+use crate::apps;
 use crate::core::{Command, Done, Reading};
 use crate::engine::World;
 use crate::model::*;
@@ -119,6 +120,22 @@ impl World for Machine {
             let extension = name.rsplit('.').next().unwrap_or_default().to_string();
             let file = dialog(title).set_file_name(&name).add_filter(extension.to_uppercase(), &[extension]).save_file();
             Done::Export(file.map(|f| std::fs::write(f, content).is_ok()))
+        })
+    }
+
+    fn read_apps(&self) -> bool {
+        self.spawn("orbit-apps", || Done::Apps(apps::installed()))
+    }
+    fn install(&self, id: String) -> bool {
+        self.spawn("orbit-install", move || {
+            let step = apps::install(&id);
+            Done::Installed(id, step)
+        })
+    }
+    fn open_app_list(&self) -> bool {
+        self.spawn("orbit-list", || {
+            let file = dialog("Ouvrir une liste d’applis").add_filter("Liste d’applis", &["json"]).pick_file();
+            Done::AppList(file.map(|f| apps::open_list(&f)))
         })
     }
 

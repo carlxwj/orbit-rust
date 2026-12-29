@@ -1,6 +1,7 @@
 //! Orbit : monitoring matériel local pour Windows 11.
 #[cfg(test)]
 pub mod demo;
+pub mod apps;
 pub mod core;
 pub mod diagnostics;
 mod engine;

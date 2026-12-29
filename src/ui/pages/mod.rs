@@ -14,6 +14,7 @@ pub mod diagnostics;
 pub mod lab;
 pub mod topology;
 pub mod history;
+pub mod install;
 
 use super::state::AppState;
 use crate::model::Page;
@@ -36,6 +37,7 @@ pub struct Pages {
     pub lab: lab::State,
     pub topology: topology::State,
     pub history: history::State,
+    pub install: install::State,
 }
 
 impl Pages {
@@ -56,11 +58,12 @@ impl Pages {
             Page::Lab => lab::show(ui, app, &mut self.lab),
             Page::Topology => topology::show(ui, app, &mut self.topology),
             Page::History => history::show(ui, app, &mut self.history),
+            Page::Install => install::show(ui, app, &mut self.install),
         }
     }
 }
 
-pub const ALL: [Page; 15] = [
+pub const ALL: [Page; 16] = [
     Page::Overview,
     Page::Performance,
     Page::Hardware,
@@ -76,6 +79,7 @@ pub const ALL: [Page; 15] = [
     Page::Lab,
     Page::Topology,
     Page::History,
+    Page::Install,
 ];
 
 pub fn title(p: Page) -> &'static str {
@@ -94,6 +98,7 @@ pub fn title(p: Page) -> &'static str {
         Page::Diagnostics => "Diagnostics",
         Page::Lab => "Performance Lab",
         Page::Topology => "Cartographie",
+        Page::Install => "Installation",
         Page::History => "Historique",
     }
 }
@@ -114,6 +119,7 @@ pub fn description(p: Page) -> &'static str {
         Page::Diagnostics => "Un état de santé fondé sur des mesures vérifiées.",
         Page::Lab => "Mesurez, comparez, exportez.",
         Page::Topology => "Ce qui est relié à quoi, d’après Windows.",
+        Page::Install => "Cochez vos applis : elles s’installent à la suite.",
         Page::History => "Vos mesures locales au fil du temps.",
     }
 }
@@ -134,6 +140,7 @@ pub fn icon(p: Page) -> Icon {
         Page::Diagnostics => Icon::Shield,
         Page::Lab => Icon::Flask,
         Page::Topology => Icon::Network,
+        Page::Install => Icon::Download,
         Page::History => Icon::Calendar,
     }
 }

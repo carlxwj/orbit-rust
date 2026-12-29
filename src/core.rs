@@ -1,11 +1,13 @@
 //! Le cœur : un fil qui possède les préférences, la collecte, l'historique, le minuteur et le labo.
 //! L'interface lui envoie des `Command` et reçoit des `Event`.
+use crate::apps::Step;
 use crate::diagnostics::lab::{LabMetric, LabPoint, LabSession};
 use crate::engine::Engine;
 use crate::machine::Machine;
 use crate::model::*;
 use crate::native::Read;
 use crate::storage::{Store, WindowBounds};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
@@ -49,6 +51,14 @@ pub enum Command {
     HistoryExport(ExportFormat),
     /// L'interface a déjà demandé confirmation.
     HistoryClear,
+    /// Cherche les applis déjà installées (une quinzaine de secondes, avec Internet).
+    ReadApps,
+    /// Installe ces applis l'une après l'autre. L'interface a déjà fait choisir l'utilisateur.
+    Install(Vec<String>),
+    /// Vide la file ; l'installation en cours va au bout.
+    InstallCancel,
+    SaveAppList(BTreeSet<String>),
+    OpenAppList,
     /// La fenêtre est visible, ou cachée/réduite.
     Visible(bool),
     /// Un périphérique ou un écran a changé.
@@ -75,6 +85,10 @@ pub enum Done {
     /// `None` : enregistrement annulé. Sinon, écrit ou non.
     Export(Option<bool>),
     Opened(bool),
+    Apps(Result<BTreeSet<String>, String>),
+    Installed(String, Step),
+    /// `None` : choix annulé.
+    AppList(Option<Result<BTreeSet<String>, &'static str>>),
 }
 
 /// L'inventaire et ce qui se lit avec lui.
@@ -99,6 +113,12 @@ pub enum Event {
     History(Vec<LiveSample>),
     /// Image choisie ou retirée (`None`).
     Image(ImageTarget, Option<Picture>),
+    /// Applis déjà installées ; `None` : lecture impossible, un message l'a dit.
+    Apps(Option<BTreeSet<String>>),
+    /// La file d'installation, dans l'ordre.
+    Installs(Vec<(String, Step)>),
+    /// Liste ouverte depuis un fichier.
+    AppList(BTreeSet<String>),
     /// Message court à montrer.
     Toast(String),
     /// Ramener la fenêtre devant (zone de notification, seconde ouverture).

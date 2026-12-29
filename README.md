@@ -1,6 +1,6 @@
 # Orbit
 
-Orbit montre ce qui se passe dans un PC Windows 11 : processeur, carte graphique, mémoire, disques, réseau, écrans, périphériques. Tout est lu et gardé sur la machine, sans compte ni serveur.
+Orbit montre ce qui se passe dans un PC Windows 11 : processeur, carte graphique, mémoire, disques, réseau, écrans, périphériques. Les mesures sont lues et gardées sur la machine, sans compte ni serveur.
 
 La version 4 est une réécriture complète en Rust d'[Orbit pour Windows](https://github.com/carlxwj/orbit-windows), qui tournait avec Electron. Il reste un seul fichier `.exe` d'environ 10 Mo.
 
@@ -21,6 +21,7 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 - **Performance Lab** : enregistrer une session, comparer deux sessions, exporter en JSON, CSV ou HTML.
 - **Historique** : une heure de mesures, si on l'active.
 - **Cartographie** : ce qui est relié à quoi, d'après Windows.
+- **Installation** : cocher des applis parmi 253, les installer à la suite avec winget, et garder la liste dans un fichier pour la rouvrir après un formatage.
 - **Concentration** : un minuteur avec notification.
 
 ![Courbes de performances](docs/performances.png)
@@ -31,7 +32,7 @@ L'exe n'est pas signé : Windows peut afficher un avertissement SmartScreen au p
 
 Orbit affiche « Non disponible » plutôt qu'un zéro ou une estimation. C'est le cas de la température du processeur, que Windows ne donne pas sans pilote : elle apparaît seulement si LibreHardwareMonitor tourne déjà. La température de la carte graphique n'est lue que sur les cartes NVIDIA.
 
-Orbit n'installe aucun pilote et ne demande pas les droits administrateur.
+Orbit n'installe aucun pilote et ne demande pas les droits administrateur. Une appli que vous installez depuis la page Installation peut, elle, les demander.
 
 ## Consommation
 

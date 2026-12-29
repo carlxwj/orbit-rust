@@ -21,7 +21,7 @@ use std::sync::mpsc::Receiver;
 use theme::*;
 
 /// Ordre de la barre latérale ; Alt+1 à Alt+9 ouvrent les neuf premières.
-const NAVIGATION: [Page; 14] = [
+const NAVIGATION: [Page; 15] = [
     Page::Overview,
     Page::Performance,
     Page::Hardware,
@@ -31,6 +31,7 @@ const NAVIGATION: [Page; 14] = [
     Page::Network,
     Page::Audio,
     Page::Diagnostics,
+    Page::Install,
     Page::Lab,
     Page::History,
     Page::Topology,
@@ -291,6 +292,9 @@ impl App for Shell {
         let main = Rect { min: vec2(side.right() + 2.0, 0.0), max: s.max };
         let glass = theme::glass(ctx);
         region(ctx, "page", main, |ui| self.page(ui));
+        if self.app.prefs.page == Page::Install {
+            pages::install::bar(ctx, &mut self.app, main, glass);
+        }
         Panel::new("sidebar", side).padding(0.0).corner(24.0).material(glass).show(ctx, |ui| self.sidebar(ui, side, open));
         let tools = rect(s.right() - 24.0 - 82.0, TOP, 82.0, 44.0);
         Panel::new("tools", tools).padding(0.0).corner(Corner::Capsule).material(glass).show(ctx, |ui| self.tools(ui, tools));

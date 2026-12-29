@@ -117,7 +117,7 @@ pub struct SearchItem<T> {
 
 /// Minuscules sans accents.
 // shortcut: lettres du français et des langues voisines, à étendre si Orbit est traduit.
-fn normalize(text: &str) -> String {
+pub fn normalize(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .filter(|c| !('\u{300}'..='\u{36f}').contains(c))

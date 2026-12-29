@@ -1,15 +1,49 @@
 //! Ce que toutes les pages lisent. Seuls `apply` et l'interface le modifient.
+use crate::apps::{self, Step};
 use crate::core::{Bootstrap, Command, Core, Event};
 use crate::diagnostics::lab::LabSession;
 use crate::model::*;
 use rust_glass::prelude::*;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// Clé de l'avatar dans `AppState::images` ; les autres clés sont des ids de périphériques.
 pub const AVATAR: &str = "avatar";
 /// Mesures gardées en mémoire.
 pub const HISTORY: usize = 1200;
 const LAB_POINTS: usize = 3600;
+
+/// La page Installation, telle que le cœur et l'utilisateur la remplissent.
+#[derive(Default)]
+pub struct Apps {
+    pub selected: BTreeSet<String>,
+    /// Déjà sur ce PC, pour ce qu'on en sait.
+    pub installed: BTreeSet<String>,
+    /// Applis hors catalogue, venues d'une liste ou de ce PC.
+    pub extra: BTreeSet<String>,
+    pub steps: Vec<(String, Step)>,
+    pub reading: bool,
+}
+
+impl Apps {
+    /// Coche ces applis ; celles que le catalogue ignore sont montrées à part.
+    fn check(&mut self, ids: BTreeSet<String>) {
+        let known: BTreeSet<&str> = apps::catalog().iter().flat_map(|c| &c.1).map(|a| a.id).collect();
+        self.extra.extend(ids.iter().filter(|i| !known.contains(i.as_str())).cloned());
+        self.selected.extend(ids);
+    }
+
+    pub fn to_install(&self) -> Vec<String> {
+        self.selected.difference(&self.installed).cloned().collect()
+    }
+
+    pub fn step(&self, id: &str) -> Option<&Step> {
+        self.steps.iter().find(|(i, _)| i == id).map(|(_, s)| s)
+    }
+
+    pub fn busy(&self) -> bool {
+        self.steps.iter().any(|(_, s)| matches!(s, Step::Waiting | Step::Installing))
+    }
+}
 
 pub struct AppState {
     pub core: Core,
@@ -22,6 +56,7 @@ pub struct AppState {
     pub focus: FocusState,
     pub images: HashMap<String, ImageId>,
     pub search: bool,
+    pub apps: Apps,
 }
 
 impl AppState {
@@ -37,6 +72,7 @@ impl AppState {
             focus: b.focus,
             images: HashMap::new(),
             search: false,
+            apps: Apps::default(),
         }
     }
 
@@ -92,6 +128,23 @@ impl AppState {
             }
             Event::History(h) => self.history = h,
             Event::Image(target, picture) => self.set_image(ctx, &target, picture),
+            Event::Apps(found) => {
+                self.apps.reading = false;
+                if let Some(ids) = found {
+                    self.apps.installed.extend(ids.iter().cloned());
+                    self.apps.check(ids);
+                }
+            }
+            Event::Installs(steps) => {
+                let done = steps.iter().filter(|(_, s)| matches!(s, Step::Installed | Step::Restart));
+                self.apps.installed.extend(done.map(|(i, _)| i.clone()));
+                self.apps.steps = steps;
+            }
+            Event::AppList(ids) => {
+                let n = ids.len();
+                self.apps.check(ids);
+                ctx.toast(None, if n > 1 { format!("{n} applis cochées depuis la liste.") } else { "Une appli cochée depuis la liste.".into() });
+            }
             Event::Toast(t) => ctx.toast(None, t),
             Event::Show | Event::Quit => {}
         }

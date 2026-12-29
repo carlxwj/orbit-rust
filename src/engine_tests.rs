@@ -20,6 +20,7 @@ struct Log {
     opened: Vec<String>,
     dialogs: Vec<String>,
     notified: usize,
+    installs: Vec<String>,
     cpu: f64,
 }
 
@@ -66,6 +67,17 @@ impl World for Fake {
     }
     fn export(&self, _: &'static str, name: String, _: String) -> bool {
         self.log(|l| l.dialogs.push(name));
+        true
+    }
+    fn read_apps(&self) -> bool {
+        true
+    }
+    fn install(&self, id: String) -> bool {
+        self.log(|l| l.installs.push(id));
+        true
+    }
+    fn open_app_list(&self) -> bool {
+        self.log(|l| l.dialogs.push("liste".into()));
         true
     }
     fn starts_at_login(&self) -> Option<bool> {
@@ -377,4 +389,39 @@ fn the_thread_answers_wakes_and_stops_fast() {
     assert!(*wakes.lock().unwrap() >= 2);
     assert_eq!(f.log(|l| (l.samples, l.inventories)), (1, 1), "aucune boucle active");
     assert!(dir.store().load_lab()[0].ended_at.is_some(), "la session en cours est fermée et enregistrée");
+}
+
+#[test]
+fn apps_install_one_after_the_other() {
+    let dir = Dir::new("applis");
+    let (mut e, f) = engine(&dir);
+    let ids = ["A.A", "B.B", "A.A", "C.C"].map(String::from).to_vec();
+    e.handle(Command::Install(ids.clone()));
+    assert_eq!(f.log(|l| l.installs.clone()), ["A.A"], "une à la fois");
+    e.handle(Command::Install(ids));
+    assert_eq!((f.log(|l| l.installs.len()), toasts(&e)), (1, 1), "pas deux files");
+    e.handle(Command::Done(Done::Installed("A.A".into(), Step::Failed("Non".into()))));
+    assert_eq!(f.log(|l| l.installs.clone()), ["A.A", "B.B"], "un échec n'arrête pas la suite");
+    e.handle(Command::InstallCancel);
+    e.out.clear();
+    e.handle(Command::Done(Done::Installed("B.B".into(), Step::Installed)));
+    assert_eq!(f.log(|l| l.installs.len()), 2, "le reste est annulé");
+    let steps = [Step::Failed("Non".into()), Step::Installed, Step::Cancelled];
+    let end = ["A.A", "B.B", "C.C"].map(String::from).into_iter().zip(steps).collect();
+    assert_eq!(e.out, [Event::Installs(end), Event::Toast("Installation terminée, avec un échec.".into())]);
+}
+
+#[test]
+fn an_app_list_is_saved_and_opened() {
+    let dir = Dir::new("liste");
+    let (mut e, f) = engine(&dir);
+    e.handle(Command::SaveAppList(Default::default()));
+    assert_eq!((toasts(&e), f.log(|l| l.dialogs.len())), (1, 0), "rien à enregistrer");
+    e.handle(Command::SaveAppList(["A.A".to_string()].into()));
+    e.handle(Command::OpenAppList);
+    assert_eq!(f.log(|l| l.dialogs.clone()), ["mes-applis.json"], "une boîte à la fois");
+    e.handle(Command::Done(Done::Export(None)));
+    e.handle(Command::OpenAppList);
+    e.handle(Command::Done(Done::AppList(Some(Err("Illisible")))));
+    assert_eq!((toasts(&e), f.log(|l| l.dialogs.len())), (2, 2));
 }

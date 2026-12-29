@@ -47,7 +47,7 @@ pub fn show(ui: &mut Ui, app: &mut AppState, st: &mut State) {
         kit::settings_link(ui, app, "Windows Update", SettingsTarget::Updates);
         kit::settings_link(ui, app, "Sécurité Windows", SettingsTarget::Security);
     });
-    kit::note(ui, "Tout reste sur ce PC : Orbit ne se connecte à aucun serveur.");
+    kit::note(ui, "Vos mesures restent sur ce PC. Seule la page Installation va sur Internet, à votre demande.");
     if let Some(p) = go {
         app.navigate(p);
         ui.ctx.request_relayout();

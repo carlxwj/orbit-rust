@@ -1,0 +1,263 @@
+# Navigateurs
+Brave|Brave.Brave|Bloque les pubs et les traceurs
+Chrome|Google.Chrome|Le navigateur de Google
+Chromium|Hibbiki.Chromium|La base libre de Chrome
+DuckDuckGo|DuckDuckGo.DesktopBrowser|Navigateur axé sur la vie privée
+Edge|Microsoft.Edge|Le navigateur de Microsoft
+Firefox|Mozilla.Firefox|Le navigateur libre de Mozilla
+Firefox ESR|Mozilla.Firefox.ESR|Firefox, version à support long
+Floorp|Ablaze.Floorp|Firefox très personnalisable
+Helium|ImputNet.Helium|Chromium léger et sans traceurs
+LibreWolf|LibreWolf.LibreWolf|Firefox réglé pour la vie privée
+Mullvad Browser|MullvadVPN.MullvadBrowser|Limite l’identification en ligne
+Opera|Opera.Opera|Navigateur avec messageries intégrées
+Opera GX|Opera.OperaGX|Opera pour les joueurs
+Tor Browser|TorProject.TorBrowser|Navigation par le réseau Tor
+Ungoogled Chromium|eloston.ungoogled-chromium|Chromium sans les services Google
+Vivaldi|Vivaldi.Vivaldi|Navigateur très personnalisable
+Waterfox|Waterfox.Waterfox|Dérivé de Firefox sans télémétrie
+Zen Browser|Zen-Team.Zen-Browser|Firefox avec onglets verticaux
+# Communication
+Betterbird|Betterbird.Betterbird|Thunderbird amélioré
+Chatterino|ChatterinoTeam.Chatterino|Chat Twitch
+Discord|Discord.Discord|Discussions, vocal et serveurs
+Dorion|SpikeHD.Dorion|Client Discord léger
+Element|Element.Element|Messagerie chiffrée Matrix
+Proton Mail|Proton.ProtonMail|Messagerie chiffrée
+qTox|Tox.qTox|Discussions chiffrées sans serveur
+Signal|OpenWhisperSystems.Signal|Messagerie chiffrée
+Slack|SlackTechnologies.Slack|Discussions d’équipe
+Teams|Microsoft.Teams|Réunions et discussions de Microsoft
+TeamSpeak 3|TeamSpeakSystems.TeamSpeakClient|Vocal pour les joueurs
+TeamSpeak 6|TeamSpeakSystems.TeamSpeakClient.Beta.6|Le nouveau TeamSpeak, en bêta
+Telegram|Telegram.TelegramDesktop|Messagerie rapide
+Thunderbird|Mozilla.Thunderbird|E-mails et agenda de Mozilla
+Vesktop|Vencord.Vesktop|Client Discord modifié
+Viber|Rakuten.Viber|Messages et appels
+WhatsApp|msstore:9NKSQGP7F2NH|Messagerie, depuis le Microsoft Store
+Zoom|Zoom.Zoom|Visioconférence
+# Jeux
+Battle.net|Blizzard.BattleNet|Les jeux de Blizzard
+Cemu|Cemu.Cemu|Émulateur Wii U
+CurseForge|Overwolf.CurseForge|Mods pour Minecraft et d’autres jeux
+EA App|ElectronicArts.EADesktop|Les jeux d’Electronic Arts
+Epic Games Launcher|EpicGames.EpicGamesLauncher|La boutique d’Epic
+ES-DE|ES-DE.EmulationStation-DE|Interface pour les émulateurs
+GeForce NOW|Nvidia.GeForceNow|Jeux en streaming
+GOG Galaxy|GOG.Galaxy|Jeux sans DRM
+Heroic|HeroicGamesLauncher.HeroicGamesLauncher|Lanceur libre pour Epic et GOG
+itch.io|ItchIo.Itch|Jeux indépendants
+Ludusavi|mtkennerly.ludusavi|Sauvegarde vos parties
+Modrinth|Modrinth.ModrinthApp|Mods Minecraft
+Playnite|Playnite.Playnite|Réunit toutes vos bibliothèques de jeux
+Prism Launcher|PrismLauncher.PrismLauncher|Plusieurs Minecraft côte à côte
+Roblox|Roblox.Roblox|Le lanceur Roblox
+Steam|Valve.Steam|La boutique de Valve
+Ubisoft Connect|Ubisoft.Connect|Les jeux d’Ubisoft
+Virtual Desktop|VirtualDesktop.Streamer|Le PC dans un casque VR
+# Multimédia
+AIMP|AIMP.AIMP|Lecteur de musique
+Audacity|Audacity.Audacity|Enregistrer et monter du son
+Blender|BlenderFoundation.Blender|Modélisation et rendu 3D
+Calibre|calibre.calibre|Gérer ses livres numériques
+EarTrumpet|File-New-Project.EarTrumpet|Le volume de chaque appli
+File Converter|AdrienAllard.FileConverter|Convertir d’un clic droit
+foobar2000|PeterPawlowski.foobar2000|Lecteur de musique léger
+GIMP|GIMP.GIMP.3|Retouche d’images
+Greenshot|Greenshot.Greenshot|Captures d’écran annotées
+HandBrake|HandBrake.HandBrake|Convertir des vidéos
+ImageGlass|DuongDieuPhap.ImageGlass|Visionneuse d’images
+Inkscape|Inkscape.Inkscape|Dessin vectoriel
+IrfanView|IrfanSkiljan.IrfanView|Visionneuse d’images légère
+iTunes|Apple.iTunes|Musique et iPhone
+K-Lite Codec Pack|CodecGuide.K-LiteCodecPack.Standard|Codecs vidéo et audio
+Krita|KDE.Krita|Dessin et peinture numérique
+MPC-HC|clsid2.mpc-hc|Lecteur vidéo léger
+mpc-qt|mpc-qt.mpc-qt|MPC avec le moteur de mpv
+mpv|shinchiro.mpv|Lecteur vidéo minimal
+nomacs|nomacs.nomacs|Visionneuse d’images libre
+OBS Studio|OBSProject.OBSStudio|Enregistrer et diffuser l’écran
+Paint.NET|dotPDN.PaintDotNet|Retouche simple
+ShareX|ShareX.ShareX|Captures d’écran et partage
+Spotify|Spotify.Spotify|Musique en streaming
+VLC|VideoLAN.VLC|Lit presque toutes les vidéos
+# Documents
+Adobe Acrobat Reader|Adobe.Acrobat.Reader.64-bit|Lire et signer des PDF
+Anki|Anki.Anki|Cartes de révision
+Foxit PDF Reader|Foxit.FoxitReader|Lecteur PDF
+Joplin|Joplin.Joplin|Notes chiffrées et synchronisées
+LibreOffice|TheDocumentFoundation.LibreOffice|Suite bureautique libre
+NAPS2|Cyanfish.NAPS2|Numériser en PDF
+Notion|Notion.Notion|Notes et bases de données
+Obsidian|Obsidian.Obsidian|Notes liées entre elles
+Okular|KDE.Okular|Lecteur de documents
+ONLYOFFICE|ONLYOFFICE.DesktopEditors|Bureautique proche de Microsoft Office
+PDF-XChange Editor|TrackerSoftware.PDF-XChangeEditor|Annoter et modifier des PDF
+PDF24 Creator|geeksoftwareGmbH.PDF24Creator|Boîte à outils PDF
+PDFgear|PDFgear.PDFgear|Modifier et convertir des PDF
+PDFsam Basic|PDFsam.PDFsam|Fusionner et découper des PDF
+QOwnNotes|pbek.QOwnNotes|Notes en Markdown
+Simplenote|Automattic.Simplenote|Notes simples synchronisées
+Sumatra PDF|SumatraPDF.SumatraPDF|Lecteur PDF très léger
+Xournal++|Xournal++.Xournal++|Notes manuscrites sur PDF
+Zotero|DigitalScholar.Zotero|Gérer ses sources
+# Utilitaires
+1Password|AgileBits.1Password|Gestionnaire de mots de passe
+7-Zip|7zip.7zip|Ouvrir et créer des archives
+AB Download Manager|amir1376.ABDownloadManager|Gestionnaire de téléchargements
+AnyDesk|AnyDesk.AnyDesk|Prise en main à distance
+AutoHotkey|AutoHotkey.AutoHotkey|Raccourcis et macros
+Bitwarden|Bitwarden.Bitwarden|Mots de passe, libre
+BlurAutoClicker|Blur009.BlurAutoClicker|Clics automatiques
+Bulk Crap Uninstaller|Klocman.BulkCrapUninstaller|Désinstaller en lot
+Cloudflare WARP|Cloudflare.Warp|Connexion chiffrée par Cloudflare
+CrystalDiskInfo|CrystalDewWorld.CrystalDiskInfo|Santé des disques
+CrystalDiskMark|CrystalDewWorld.CrystalDiskMark|Vitesse des disques
+Deskflow|Deskflow.Deskflow|Un clavier et une souris pour plusieurs PC
+Dropbox|Dropbox.Dropbox|Stockage en ligne
+Ente Auth|ente-io.auth-desktop|Codes de double authentification
+Everything|voidtools.Everything|Trouver un fichier instantanément
+Fan Control|Rem0o.FanControl|Régler les ventilateurs
+Files|FilesCommunity.Files|Explorateur de fichiers moderne
+f.lux|flux.flux|Écran plus chaud le soir
+GlazeWM|glzr-io.glazewm|Fenêtres rangées en mosaïque
+Google Drive|Google.GoogleDrive|Stockage en ligne
+HxD|MHNexus.HxD|Éditeur hexadécimal
+JPEGView|sylikc.JPEGView|Visionneuse d’images minimale
+KeePassXC|KeePassXCTeam.KeePassXC|Mots de passe dans un fichier local
+Malwarebytes|Malwarebytes.Malwarebytes|Analyse antivirus à la demande
+MiniTool Partition Wizard|MiniTool.PartitionWizard.Free|Gérer les partitions
+MSEdgeRedirect|rcmaehl.MSEdgeRedirect|Ouvre les liens Windows dans votre navigateur
+NanaZip|M2Team.NanaZip|7-Zip intégré à Windows 11
+Nilesoft Shell|Nilesoft.Shell|Menu du clic droit personnalisé
+NVCleanstall|TechPowerUp.NVCleanstall|Pilote NVIDIA allégé
+OFGB|xM4ddy.OFGB|Masque les pubs de Windows 11
+OP Auto Clicker|OPAutoClicker.OPAutoClicker|Clics automatiques
+OpenRGB|OpenRGB.OpenRGB|Toutes les LED dans une appli
+Parsec|Parsec.Parsec|Jouer à distance
+PeaZip|Giorgiotani.Peazip|Ouvrir et créer des archives
+Policy Plus|Fleex255.PolicyPlus|Stratégies de groupe pour toutes les éditions
+Process Lasso|BitSum.ProcessLasso|Priorité des programmes
+Proton Authenticator|Proton.ProtonAuthenticator|Codes de double authentification
+Proton Drive|Proton.ProtonDrive|Stockage en ligne chiffré
+Proton Pass|Proton.ProtonPass|Gestionnaire de mots de passe
+qBittorrent|qBittorrent.qBittorrent|Client BitTorrent libre
+Revo Uninstaller|RevoUninstaller.RevoUninstaller|Désinstalle et enlève les restes
+SignalRGB|WhirlwindFX.SignalRgb|Synchroniser les LED
+Snappy Driver Installer Origin|GlennDelahoy.SnappyDriverInstallerOrigin|Pilotes hors ligne
+StartAllBack|StartIsBack.StartAllBack|Barre des tâches classique, payant
+TeamViewer|TeamViewer.TeamViewer|Prise en main à distance
+TightVNC|GlavSoft.TightVNC|Bureau à distance VNC
+Total Commander|Ghisler.TotalCommander|Gestionnaire de fichiers à deux panneaux
+TranslucentTB|CharlesMilette.TranslucentTB|Barre des tâches transparente
+TreeSize Free|JAMSoftware.TreeSize.Free|Ce qui remplit le disque
+UniGetUI|Devolutions.UniGetUI|Interface pour winget et d’autres
+VirtualBox|Oracle.VirtualBox|Machines virtuelles
+WinDirStat|WinDirStat.WinDirStat|Ce qui remplit le disque
+Windhawk|RamenSoftware.Windhawk|Petites modifications de Windows
+WinRAR|RARLab.WinRAR|Archives RAR et ZIP
+Wise Program Uninstaller|WiseCleaner.WiseProgramUninstaller|Désinstalle et enlève les restes
+WizTree|AntibodySoftware.WizTree|Analyse très rapide du disque
+# Système et réseau
+Advanced IP Scanner|Famatech.AdvancedIPScanner|Voir les appareils du réseau
+Angry IP Scanner|angryziber.AngryIPScanner|Voir les appareils du réseau
+Cinebench R23|Maxon.CinebenchR23|Test du processeur
+CPU-Z|CPUID.CPU-Z|Détails du processeur et de la mémoire
+Display Driver Uninstaller|Wagnardsoft.DisplayDriverUninstaller|Enlève complètement un pilote graphique
+GPU-Z|TechPowerUp.GPU-Z|Détails de la carte graphique
+gsudo|gerardog.gsudo|sudo pour Windows
+HWiNFO|REALiX.HWiNFO|Capteurs et températures
+HWMonitor|CPUID.HWMonitor|Températures et tensions
+ImHex|WerWolv.ImHex|Éditeur hexadécimal avancé
+MSI Afterburner|Guru3D.Afterburner|Régler la carte graphique
+Mullvad VPN|MullvadVPN.MullvadVPN|VPN sans compte nominatif
+Nmap|Insecure.Nmap|Analyse de réseau
+OCCT|OCBase.OCCT.Personal|Test de stabilité
+OpenVPN Connect|OpenVPNTechnologies.OpenVPNConnect|Client VPN
+Proton VPN|Proton.ProtonVPN|VPN avec offre gratuite
+PuTTY|PuTTY.PuTTY|Connexions SSH
+Rufus|Rufus.Rufus|Créer une clé USB d’installation
+simplewall|Henry++.simplewall|Choisir quelles applis vont sur Internet
+System Informer|WinsiderSS.SystemInformer|Gestionnaire des tâches avancé
+Tailscale|Tailscale.Tailscale|Relie vos appareils entre eux
+Ventoy|Ventoy.Ventoy|Plusieurs ISO sur une clé USB
+WinSCP|WinSCP.WinSCP|Transferts SFTP et FTP
+WireGuard|WireGuard.WireGuard|VPN rapide
+Wireshark|WiresharkFoundation.Wireshark|Analyser le trafic réseau
+# Outils Microsoft
+.NET Desktop Runtime 6|Microsoft.DotNet.DesktopRuntime.6|Pour d’anciennes applis
+.NET Desktop Runtime 8|Microsoft.DotNet.DesktopRuntime.8|Demandé par beaucoup d’applis
+.NET Desktop Runtime 9|Microsoft.DotNet.DesktopRuntime.9|Demandé par certaines applis
+.NET Desktop Runtime 10|Microsoft.DotNet.DesktopRuntime.10|Demandé par les applis récentes
+Autoruns|Microsoft.Sysinternals.Autoruns|Tout ce qui démarre avec Windows
+DISMTools|CodingWondersSoftware.DISMTools.Stable|Modifier une image de Windows
+NTLite|Nlitesoft.NTLite|Préparer une installation de Windows
+NuGet|Microsoft.NuGet|Paquets pour .NET
+OneDrive|Microsoft.OneDrive|Stockage en ligne
+PowerShell|Microsoft.PowerShell|La version récente du terminal
+PowerToys|Microsoft.PowerToys|Outils pour gagner du temps
+Process Explorer|Microsoft.Sysinternals.ProcessExplorer|Gestionnaire des tâches avancé
+Process Monitor|Microsoft.Sysinternals.ProcessMonitor|Suivre fichiers et registre
+PsTools|Microsoft.Sysinternals.PsTools|Outils en ligne de commande
+RDCMan|Microsoft.Sysinternals.RDCMan|Plusieurs bureaux à distance
+TCPView|Microsoft.Sysinternals.TCPView|Connexions réseau ouvertes
+Visual C++ 2015-2022, 32 bits|Microsoft.VCRedist.2015+.x86|Demandé par beaucoup de jeux
+Visual C++ 2015-2022, 64 bits|Microsoft.VCRedist.2015+.x64|Demandé par beaucoup de jeux
+Windows Terminal|Microsoft.WindowsTerminal|Terminal à onglets
+# Développement
+Amazon Corretto 8|Amazon.Corretto.8.JDK|Java 8
+Amazon Corretto 21|Amazon.Corretto.21.JDK|Java 21
+Amazon Corretto 25|Amazon.Corretto.25.JDK|Java 25
+Bruno|Bruno.Bruno|Tester des API
+ChatGPT|msstore:9NT1R1C2HH7J|Assistant, depuis le Microsoft Store
+Claude|Anthropic.Claude|Assistant d’Anthropic
+Claude Code|Anthropic.ClaudeCode|Claude dans le terminal
+CMake|Kitware.CMake|Compiler des projets C et C++
+Codex|OpenAI.Codex|Agent de code d’OpenAI
+Cursor|Anysphere.Cursor|Éditeur de code avec IA
+Docker Desktop|Docker.DockerDesktop|Conteneurs
+fnm|Schniz.fnm|Plusieurs versions de Node.js
+Git|Git.Git|Gestion de versions
+Git Extensions|GitExtensionsTeam.GitExtensions|Interface pour Git
+GitHub CLI|GitHub.cli|GitHub dans le terminal
+GitHub Desktop|GitHub.GitHubDesktop|Interface simple pour GitHub
+Go|GoLang.Go|Le langage Go
+Hugo|Hugo.Hugo.Extended|Générateur de sites
+JetBrains Toolbox|JetBrains.Toolbox|Les éditeurs JetBrains
+Lazygit|JesseDuffield.lazygit|Git dans le terminal
+Lua|rjpcomputing.luaforwindows|Le langage Lua
+Neovim|Neovim.Neovim|Éditeur dans le terminal
+Node.js|OpenJS.NodeJS|JavaScript hors du navigateur
+Node.js LTS|OpenJS.NodeJS.LTS|Node.js, version à support long
+Notepad++|Notepad++.Notepad++|Éditeur de texte léger
+Oh My Posh|JanDeDobbeleer.OhMyPosh|Terminal décoré
+OpenCode|Anomaly.OpenCode|Agent de code libre
+pnpm|pnpm.pnpm|Paquets JavaScript
+Postman|Postman.Postman|Tester des API
+Python 3.14|Python.Python.3.14|Le langage Python
+Ruby|RubyInstallerTeam.Ruby.4.0|Le langage Ruby
+Rust|Rustlang.Rust.MSVC|Le langage Rust
+Starship|Starship.Starship|Invite de terminal rapide
+Sublime Text|SublimeHQ.SublimeText.4|Éditeur de texte rapide
+Unity Hub|Unity.UnityHub|Moteur de jeu
+uv|astral-sh.uv|Paquets Python, très rapide
+Vagrant|Hashicorp.Vagrant|Machines virtuelles de développement
+Visual Studio 2022|Microsoft.VisualStudio.2022.Community|Environnement complet de Microsoft
+Visual Studio 2026|Microsoft.VisualStudio.Community|Environnement complet de Microsoft
+VS Code|Microsoft.VisualStudioCode|Éditeur de code
+VSCodium|VSCodium.VSCodium|VS Code sans télémétrie
+Yarn|Yarn.Yarn|Paquets JavaScript
+Zed|ZedIndustries.Zed|Éditeur de code rapide
+# Serveurs et partage
+Jellyfin Media Player|Jellyfin.JellyfinMediaPlayer|Lire les médias d’un serveur Jellyfin
+Jellyfin Server|Jellyfin.Server|Son propre serveur vidéo
+Kodi|XBMCFoundation.Kodi|Centre multimédia pour la télé
+LocalSend|LocalSend.LocalSend|Envoyer des fichiers sur le réseau local
+Moonlight|MoonlightGameStreamingProject.Moonlight|Jouer depuis un autre PC
+NetBird|Netbird.Netbird|Réseau privé entre appareils
+Nextcloud|Nextcloud.NextcloudDesktop|Synchroniser avec son serveur
+Plex|Plex.Plex|Lire les médias d’un serveur Plex
+Plex Media Server|Plex.PlexMediaServer|Son propre serveur vidéo
+Sunshine|LizardByte.Sunshine|Diffuser ses jeux vers Moonlight
+Syncthing|Syncthing.Syncthing|Synchroniser sans serveur
+SyncTrayzor|GermanCoding.SyncTrayzor|Interface pour Syncthing

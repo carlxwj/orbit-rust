@@ -166,6 +166,7 @@ fn items(app: &AppState) -> Vec<SearchItem<Action>> {
             Page::Hardware => format!("CPU GPU RAM BIOS processeur mémoire carte mère {hardware}"),
             Page::Settings => "thème apparence démarrage windows économie intervalle".into(),
             Page::Devices => "clavier souris batterie casque manette".into(),
+            Page::Install => "logiciels programmes télécharger winget ninite formatage liste".into(),
             Page::Performance => "cpu gpu ram vram graphiques températures".into(),
             _ => String::new(),
         };
@@ -211,16 +212,16 @@ mod tests {
     fn tout_est_trouvable_sauf_les_appareils_masques() {
         let mut r = Robot::new(Page::Overview);
         let app = &mut r.shell.app;
-        assert_eq!(items(app).len(), 15 + 5 + 2 + 1 + 14);
+        assert_eq!(items(app).len(), 16 + 5 + 2 + 1 + 14);
         let hidden = DevicePreference { hidden: Some(true), ..Default::default() };
         app.prefs.devices.insert(demo::device(1, "", Category::Keyboard, Connection::Usb, None).id, hidden);
         let named = DevicePreference { name: Some("Souris du salon".into()), ..Default::default() };
         app.prefs.devices.insert(demo::device(2, "", Category::Mouse, Connection::Usb, None).id, named);
         let all = items(app);
-        assert_eq!(all.len(), 36);
+        assert_eq!(all.len(), 37);
         assert!(all.iter().any(|i| i.title == "Souris du salon" && i.action == Action::Page(Page::Devices, Icon::Mouse)));
         app.inventory = None;
-        assert_eq!(items(app).len(), 29);
+        assert_eq!(items(app).len(), 30);
     }
 
     #[test]

@@ -67,6 +67,7 @@ pub enum Page {
     Diagnostics,
     Lab,
     Topology,
+    Install,
     History,
 }
 

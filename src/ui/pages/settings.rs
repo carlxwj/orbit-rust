@@ -122,7 +122,7 @@ fn right(ui: &mut Ui, app: &mut AppState, st: &mut State) {
     panel(ui, Icon::Shield, "Confidentialité", |ui| {
         kit::body(
             ui,
-            "Orbit n’envoie rien et ne contacte aucun serveur. Matériel, images et préférences restent sur votre ordinateur.",
+            "Matériel, images et préférences restent sur votre ordinateur. Seule la page Installation va sur Internet, par winget, quand vous le demandez.",
         );
         kit::detail(ui, "Langue", "Français");
         setting(ui, "Effacer les données d’Orbit", "Préférences, images choisies et historiques.", 156.0, |ui| {

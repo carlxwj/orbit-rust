@@ -1,4 +1,5 @@
 //! Le travail du cœur : ses échéances et ses réponses aux commandes. Tout ce qui touche Windows passe par `World`.
+use crate::apps::{self, Step};
 use crate::core::{Bootstrap, Command, Done, Event, ExportFormat, Reading};
 use crate::diagnostics::lab::{self, LabMetric, LabSession, SelfUsage};
 use crate::focus::FocusTimer;
@@ -34,6 +35,9 @@ pub trait World {
     fn open(&self, target: String);
     fn choose_image(&self, target: ImageTarget) -> bool;
     fn export(&self, title: &'static str, name: String, content: String) -> bool;
+    fn read_apps(&self) -> bool;
+    fn install(&self, id: String) -> bool;
+    fn open_app_list(&self) -> bool;
     /// Orbit est-il dans le démarrage de Windows ? `None` : on ne regarde pas (essais).
     fn starts_at_login(&self) -> Option<bool>;
     fn start_at_login(&self, on: bool) -> bool;
@@ -113,6 +117,9 @@ pub struct Engine<W> {
     /// Une boîte de dialogue est ouverte.
     dialog: bool,
     window: Option<WindowBounds>,
+    reading_apps: bool,
+    /// Applis demandées et où elles en sont.
+    installs: Vec<(String, Step)>,
     out: Vec<Event>,
 }
 
@@ -169,6 +176,8 @@ impl<W: World> Engine<W> {
             photo: None,
             dialog: false,
             window: b.window,
+            reading_apps: false,
+            installs: Vec::new(),
             out: Vec::new(),
         }
     }
@@ -301,6 +310,39 @@ impl<W: World> Engine<W> {
                 self.store.clear_history();
                 self.out.push(Event::History(Vec::new()));
             }
+            Command::ReadApps => {
+                if !self.reading_apps {
+                    self.reading_apps = self.world.read_apps();
+                }
+                if !self.reading_apps {
+                    self.out.push(Event::Apps(None));
+                }
+            }
+            Command::Install(ids) => {
+                if self.installing() {
+                    return self.toast("Une installation est déjà en cours.");
+                }
+                self.installs.clear();
+                for id in ids {
+                    if self.installs.iter().all(|(i, _)| *i != id) {
+                        self.installs.push((id, Step::Waiting));
+                    }
+                }
+                self.next_install();
+            }
+            Command::InstallCancel => {
+                for (_, s) in self.installs.iter_mut().filter(|(_, s)| *s == Step::Waiting) {
+                    *s = Step::Cancelled;
+                }
+                self.out.push(Event::Installs(self.installs.clone()));
+            }
+            Command::SaveAppList(ids) if ids.is_empty() => self.toast("Cochez d’abord des applis."),
+            Command::SaveAppList(ids) => self.export("Enregistrer ma liste d’applis", "mes-applis.json".into(), apps::write_list(&ids)),
+            Command::OpenAppList => {
+                if !self.dialog {
+                    self.dialog = self.world.open_app_list();
+                }
+            }
             Command::Visible(v) => self.monitor.set_visible(v, now),
             Command::HardwareChanged => self.monitor.hardware_changed(now),
             Command::Suspend => self.monitor.suspend(),
@@ -352,12 +394,65 @@ impl<W: World> Engine<W> {
                     self.toast(if ok { "Fichier enregistré." } else { "Le fichier n’a pas pu être écrit." });
                 }
             }
+            Done::Apps(result) => {
+                self.reading_apps = false;
+                if let Err(e) = &result {
+                    self.toast(e.as_str());
+                }
+                self.out.push(Event::Apps(result.ok()));
+            }
+            Done::Installed(id, step) => {
+                if let Some(i) = self.installs.iter_mut().find(|(i, _)| *i == id) {
+                    i.1 = step;
+                }
+                self.next_install();
+            }
+            Done::AppList(result) => {
+                self.dialog = false;
+                match result {
+                    None => {}
+                    Some(Ok(ids)) => self.out.push(Event::AppList(ids)),
+                    Some(Err(e)) => self.toast(e),
+                }
+            }
             Done::Opened(ok) => {
                 if !ok {
                     self.toast("Windows n’a pas pu ouvrir cette page.");
                 }
             }
         }
+    }
+
+    fn installing(&self) -> bool {
+        self.installs.iter().any(|(_, s)| matches!(s, Step::Waiting | Step::Installing))
+    }
+
+    /// Lance l'appli suivante, ou annonce la fin.
+    fn next_install(&mut self) {
+        while let Some((id, step)) = self.installs.iter_mut().find(|(_, s)| *s == Step::Waiting) {
+            if self.world.install(id.clone()) {
+                *step = Step::Installing;
+                break;
+            }
+            *step = Step::Failed("Windows a refusé de lancer l’installation.".into());
+        }
+        self.out.push(Event::Installs(self.installs.clone()));
+        if self.installs.is_empty() || self.installing() {
+            return;
+        }
+        let failed = self.installs.iter().filter(|(_, s)| matches!(s, Step::Failed(_))).count();
+        let mut text = match failed {
+            0 => "Installation terminée.".to_string(),
+            1 => "Installation terminée, avec un échec.".into(),
+            n => format!("Installation terminée, avec {n} échecs."),
+        };
+        if self.installs.iter().any(|(_, s)| *s == Step::Restart) {
+            text += " Redémarrez le PC pour tout finir.";
+        }
+        if self.prefs.notifications && !self.monitor.visible {
+            self.world.notify("Applis", &text);
+        }
+        self.toast(text);
     }
 
     fn set_inventory(&mut self, r: Reading) {
