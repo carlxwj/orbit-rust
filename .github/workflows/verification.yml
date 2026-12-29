@@ -1,0 +1,16 @@
+name: Vérification
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --lib
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo build --locked --release
